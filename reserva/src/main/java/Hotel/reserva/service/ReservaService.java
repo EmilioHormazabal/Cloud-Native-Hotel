@@ -65,6 +65,7 @@ public class ReservaService {
     private String hash(Reserva req) {
         String canonical = String.join("|",
                 Objects.toString(req.getIdUsuario(), ""),
+                Objects.toString(req.getIdServicio(), ""),
                 Objects.toString(req.getFechaReserva(), ""),
                 Objects.toString(req.getFechaTermino(), ""),
                 Objects.toString(req.getTipoReserva(), ""),

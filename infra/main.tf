@@ -555,6 +555,11 @@ Description=CloudNative microservicio broker-admin
 After=network-online.target
 [Service]
 WorkingDirectory=/opt/apps
+Environment=DB_HOST=${aws_instance.usuario.private_ip}
+Environment=DB_PORT=3306
+Environment=DB_NAME=h_broker_admin
+Environment=DB_USERNAME=admin
+Environment=DB_PASSWORD=${var.db_password}
 Environment=RABBITMQ_HOST=${aws_instance.cn_rabbit.private_ip}
 Environment=RABBITMQ_PORT=5672
 Environment=RABBITMQ_USER=${var.rabbit_user}

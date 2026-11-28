@@ -1,5 +1,6 @@
 package Hotel.reserva.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -11,10 +12,11 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -37,6 +39,9 @@ public class Reserva {
     @Positive(message = "El idUsuario debe ser mayor a 0")
     @Column(nullable = false)
     private Integer idUsuario;
+    @Positive(message = "El idServicio debe ser mayor a 0")
+    @Column(name = "id_servicio")
+    private Integer idServicio;
     @NotBlank(message = "La fecha de reserva es obligatoria")
     @Size(max = 40, message = "La fecha de reserva no puede superar los 40 caracteres")
     @Column(nullable = false)
@@ -54,7 +59,7 @@ public class Reserva {
     @Column(nullable = false)
     private Integer cantidadPersonas;
     @NotNull(message = "El valor final es obligatorio")
-    @PositiveOrZero(message = "El valor final no puede ser negativo")
+    @Positive(message = "El valor final debe ser mayor a 0")
     @Column(nullable = false)
     private Integer valorFinal;
 
@@ -72,6 +77,16 @@ public class Reserva {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public Integer getNoches() {
+        try {
+            long noches = ChronoUnit.DAYS.between(LocalDate.parse(fechaReserva), LocalDate.parse(fechaTermino));
+            return noches > 0 && noches <= Integer.MAX_VALUE ? (int) noches : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
 
     @PrePersist
     protected void onCreate() {
