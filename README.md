@@ -158,8 +158,8 @@ permanecen estables cuando las EC2 se detienen y vuelven a iniciar.
 6. El microservicio revalida el token y aplica `@PreAuthorize`.
 7. El servicio persiste en su base. `reserva` registra el evento en su outbox,
    `servicio` publica directo a Rabbit.
-8. El proceso de publicación (relay) del servicio de reservas envía el evento a
-   RabbitMQ y Kafka.
+8. El proceso de publicación (relay) del servicio de reservas envía la creación
+   a RabbitMQ y Kafka. El pago y la cancelación se envían solo a Kafka.
 9. Rabbit/Kafka alimentan a `broker-admin`, que expone métricas, DLT y
    administración.
 
@@ -517,13 +517,16 @@ quedar en red privada, detrás de SSO/VPN y TLS.
 ### 5.9 Reserva demo
 
 1. Abrir el frontend por la URL HTTPS del gateway.
-2. Iniciar sesión con un usuario del tenant.
-3. Crear la reserva y confirmar el pago mediante la API con un token `ADMIN`.
-4. Verificar la reserva en "Mis Reservas", el dashboard BFF y la mensajería.
+2. Iniciar sesión con un usuario `CLIENTE` del tenant.
+3. En `/reservar`, elegir fechas y personas, buscar habitaciones y crear la reserva.
+4. Pagar desde la misma pantalla o desde "Mis Reservas".
+5. Ver la reserva en "Mis Reservas" y el detalle con la línea de tiempo de eventos.
+6. Cancelar una reserva pendiente desde la UI si se desea liberar la habitación.
 
-La UI actual es de consulta para reservas. No incluye formulario de creación ni
-confirmación de pago. Esas operaciones se realizan por API y luego se reflejan en
-la UI. Si se agrega el flujo visual, esta sección debe actualizarse.
+La UI permite crear, pagar y cancelar reservas propias. La sección "Eventos de mi
+reserva" muestra el ciclo real del outbox: `RESERVA_CREADA` (Rabbit + Kafka),
+`PAGO_CONFIRMADO` (Kafka) y `RESERVA_CANCELADA` (Kafka), con sus estados de
+publicación.
 
 ## 6. Seguridad
 
@@ -716,7 +719,9 @@ declarada al iniciar.
 ### 7.3 Outbox y garantías
 
 - Solo `reserva` tiene outbox transaccional. `RESERVA_CREADA` publica a Rabbit y
-  Kafka, `PAGO_CONFIRMADO` publica solo a Kafka.
+  Kafka. `PAGO_CONFIRMADO` y `RESERVA_CANCELADA` publican solo a Kafka. La
+  cancelación conserva el snapshot del evento con un `eventId` estable aunque la
+  reserva se elimine.
 - El outbox reintenta hasta 10 veces con espera progresiva (backoff), al agotarse queda `AGOTADO`.
 - `servicio` publica directo a Rabbit y captura la excepción, si Rabbit falla, el
   evento de servicio se pierde.
@@ -830,7 +835,7 @@ Estructura del mensaje (envelope):
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `eventId` | String | UUID del evento |
-| `eventType` | String | `RESERVA_CREADA` o `PAGO_CONFIRMADO` |
+| `eventType` | String | `RESERVA_CREADA`, `PAGO_CONFIRMADO` o `RESERVA_CANCELADA` |
 | `occurredAt` | String | Marca de tiempo (timestamp) ISO-8601 |
 | `version` | int | versión del contrato, actualmente `1` |
 
@@ -843,7 +848,8 @@ Estructura del mensaje (envelope):
 
 La clave (key) de Kafka es el `reservaId`. Los eventos de reserva se publican en
 `reservas` y los de pago en `pagos`, los fallos de consumo se derivan a
-`reservas.DLT` o `pagos.DLT`.
+`reservas.DLT` o `pagos.DLT`. La cancelación usa el mismo contrato `ReservaEvent`
+con `eventType=RESERVA_CANCELADA` y un `eventId` estable en el snapshot del outbox.
 
 ## 12. Planificación
 
