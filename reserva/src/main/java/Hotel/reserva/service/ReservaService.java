@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
@@ -56,7 +57,7 @@ public class ReservaService {
         req.setReferenciaPago(null);
         Reserva guardada = rep.save(req);
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
-            idempotency.save(new IdempotencyRecord(idempotencyKey, hash, guardada.getId(), LocalDateTime.now()));
+            idempotency.save(new IdempotencyRecord(idempotencyKey, hash, guardada.getId(), LocalDateTime.now(ZoneOffset.UTC)));
         }
         outbox.registrarReserva(guardada.getId());
         return guardada;

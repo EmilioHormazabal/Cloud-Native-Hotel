@@ -9,6 +9,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,7 +118,7 @@ public class OutboxService {
     }
 
     private OutboxEvent nuevo(Integer reservaId, String tipo, String payload) {
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
         return new OutboxEvent(null, reservaId, tipo, OutboxEvent.PENDIENTE, 0, ahora, ahora, null, payload);
     }
 

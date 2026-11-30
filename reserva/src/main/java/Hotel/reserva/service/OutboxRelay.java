@@ -10,6 +10,7 @@ import Hotel.reserva.repository.ReservaRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +37,7 @@ public class OutboxRelay {
     public void procesar() {
         List<OutboxEvent> pendientes = outbox
                 .findTop50ByEstadoInAndProximoIntentoLessThanEqualOrderByIdAsc(
-                        List.of(OutboxEvent.PENDIENTE, OutboxEvent.FALLIDO), LocalDateTime.now());
+                        List.of(OutboxEvent.PENDIENTE, OutboxEvent.FALLIDO), LocalDateTime.now(ZoneOffset.UTC));
         for (OutboxEvent evento : pendientes) {
             procesar(evento);
         }
@@ -69,7 +70,7 @@ public class OutboxRelay {
                     ? OutboxEvent.AGOTADO
                     : OutboxEvent.FALLIDO);
             long espera = Math.min(60, BASE_BACKOFF_SEGUNDOS * (1L << Math.min(evento.getIntentos(), 5)));
-            evento.setProximoIntento(LocalDateTime.now().plusSeconds(espera));
+            evento.setProximoIntento(LocalDateTime.now(ZoneOffset.UTC).plusSeconds(espera));
             outbox.save(evento);
             log.warn("Outbox evento id={} tipo={} fallo intento {}/{}: {}",
                     evento.getId(), evento.getTipo(), evento.getIntentos(), MAX_INTENTOS, e.getMessage());
@@ -99,7 +100,7 @@ public class OutboxRelay {
 
     private void marcarEnviado(OutboxEvent evento) {
         evento.setEstado(OutboxEvent.ENVIADO);
-        evento.setEnviadoEn(LocalDateTime.now());
+        evento.setEnviadoEn(LocalDateTime.now(ZoneOffset.UTC));
         outbox.save(evento);
     }
 
