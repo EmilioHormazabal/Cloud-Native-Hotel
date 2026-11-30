@@ -58,4 +58,14 @@ describe('Reservas_detalle', () => {
     )
     expect(await screen.findByText('No se encontró la reserva solicitada')).toBeInTheDocument()
   })
+
+  it('muestra error si falta el id de la reserva', async () => {
+    localStorage.removeItem('ID_R')
+    render(
+      <MemoryRouter>
+        <Reservas_detalle />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('No se indicó una reserva')).toBeInTheDocument()
+  })
 })
