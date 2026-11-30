@@ -67,7 +67,7 @@ variable "frontend_origins" {
 # los extra mas la Elastic IP del frontend, que es estable entre sesiones del lab.
 locals {
   cors_origins_list = concat(var.frontend_origins, ["http://${aws_eip.frontend.public_ip}"])
-  cors_origins_env  = join(",", local.cors_origins_list)
+  cors_origins_env  = join(",", concat(local.cors_origins_list, [aws_apigatewayv2_api.http.api_endpoint]))
 }
 
 variable "rabbit_user" {
