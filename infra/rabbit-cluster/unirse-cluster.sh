@@ -21,7 +21,7 @@ esperar() {
 
 esperar
 
-if [ "$NODO" != "rabbit1" ]; then
+if [[ "$NODO" != "rabbit1" ]]; then
   if docker exec "$NODO" rabbitmqctl cluster_status 2>/dev/null | grep -q "rabbit@rabbit1"; then
     echo "$NODO ya forma parte del cluster"
   else
