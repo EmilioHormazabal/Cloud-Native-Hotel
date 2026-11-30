@@ -18,7 +18,10 @@ describe('Mensajeria', () => {
       lagTotal: 0,
       reservasProcesadas: 7,
       pagosProcesados: 5,
+      ultimoEvento: 'pago:evt-demo',
+      ultimoEventoEn: '2026-11-07T04:00:00Z',
       detalleGrupos: [{ grupo: 'analytics-group', estado: 'STABLE', miembros: 3, lagTotal: 0 }],
+      detalleConsumidores: [{ consumidor: 'audit-group', reservasProcesadas: 1, pagosProcesados: 1, ultimoEvento: 'pago:evt-demo' }],
     })
     obtenerCola.mockImplementation((nombre) => Promise.resolve({ nombre, mensajes: 0, consumidores: 1 }))
   })
@@ -54,5 +57,7 @@ describe('Mensajeria', () => {
     expect(await screen.findByText('Notificaciones')).toBeInTheDocument()
     expect(screen.getByText('analytics-group')).toBeInTheDocument()
     expect(screen.getByText('Reservas procesadas')).toBeInTheDocument()
+    expect(screen.getByText('Último evento procesado')).toBeInTheDocument()
+    expect(screen.getByText('pago:evt-demo')).toBeInTheDocument()
   })
 })

@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { obtenerDashboard } from '../services/bffService'
 import { formatearPrecio } from '../utils/format'
+import EventosReserva from '../components/EventosReserva'
 
 function Reservas_detalle() {
 
     const [reserva, setReserva] = useState(null)
     const [error, setError] = useState(null)
     const navegar = useNavigate()
+    const id = Number(localStorage.getItem("ID_R"))
 
     useEffect(()=>{
         const cargarReserva = async() => {
-            const id = Number(localStorage.getItem("ID_R"))
             if (!id) {
                 setError("No se indicó una reserva")
                 return
@@ -31,7 +32,7 @@ function Reservas_detalle() {
             }
         }
         cargarReserva()
-    },[])
+    },[id])
 
     return(
         <section className="gh-page">
@@ -62,6 +63,7 @@ function Reservas_detalle() {
                     </div>
                 </article>
             )}
+            {id > 0 && <EventosReserva reservaId={id} />}
         </section>
     )
 }

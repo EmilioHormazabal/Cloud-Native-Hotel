@@ -6,6 +6,7 @@ import Servicios from '../pages/Servicios'
 import Servicios_detalle from '../pages/Servicios_detalle'
 import Reservas from '../pages/Reservas'
 import Reservas_detalle from '../pages/Reservas_detalle'
+import Reservar from '../pages/Reservar'
 import Panel_admin from '../pages/Panel_admin'
 import Mensajeria from '../pages/Mensajeria'
 import NoEncontrado from '../pages/NoEncontrado'
@@ -20,6 +21,7 @@ const RouterConfig = () => (
         <Route path="/servicios/detalle" element={<RequireAuth><Servicios_detalle/></RequireAuth>}/>
         <Route path="/mis_reservas" element={<RequireAuth><Reservas/></RequireAuth>}/>
         <Route path="/mis_reservas/detalle" element={<RequireAuth><Reservas_detalle/></RequireAuth>}/>
+        <Route path="/reservar" element={<RequireAuth><Reservar/></RequireAuth>}/>
         <Route path="/PanelAdministradores" element={<RequireAuth roles={['Admin']}><Panel_admin/></RequireAuth>}/>
         <Route path="/mensajeria" element={<RequireAuth roles={['Admin']}><Mensajeria/></RequireAuth>}/>
         <Route path="*" element={<NoEncontrado/>}/>

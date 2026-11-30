@@ -37,12 +37,14 @@ describe('Navbar', () => {
     renderNavbar()
     expect(screen.getByText('Iniciar sesión')).toBeInTheDocument()
     expect(screen.queryByText('Panel admin')).not.toBeInTheDocument()
+    expect(screen.queryByText('Reservar')).not.toBeInTheDocument()
   })
 
   it('muestra navegación de cliente sin panel admin', () => {
     auth.authenticated = true
     auth.accounts = [{ idTokenClaims: { roles: ['Cliente'] } }]
     renderNavbar()
+    expect(screen.getByText('Reservar')).toBeInTheDocument()
     expect(screen.getByText('Mis Reservas')).toBeInTheDocument()
     expect(screen.queryByText('Panel admin')).not.toBeInTheDocument()
   })

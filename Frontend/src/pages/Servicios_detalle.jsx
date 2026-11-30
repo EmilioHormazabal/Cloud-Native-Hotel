@@ -20,6 +20,8 @@ function Servicios_detalle() {
         cargarServicio()
     },[navegar])
 
+    const esHabitacion = (servicio.tipoServicio || '').toLowerCase().includes('habit')
+
     return(
         <section className="gh-page">
             <div className="gh-page-head">
@@ -43,6 +45,9 @@ function Servicios_detalle() {
                 </div>
                 <div className="gh-card-actions">
                     <button className="gh-btn gh-btn-secondary" onClick={()=>navegar("/servicios")}>Volver</button>
+                    {esHabitacion && servicio.disponible && (
+                        <button className="gh-btn gh-btn-primary" onClick={()=>navegar(`/reservar?servicio=${servicio.id}`)}>Reservar</button>
+                    )}
                 </div>
             </article>
         </section>

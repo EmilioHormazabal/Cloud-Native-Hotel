@@ -13,6 +13,7 @@ function Tarjeta_servicios({ servicio: inicial, admin }) {
     const navegar = useNavigate()
 
     const id = inicial.id
+    const esHabitacion = (servicio.tipoServicio || '').toLowerCase().includes('habit')
 
     const setId = () => {
         localStorage.setItem("ID_S", id)
@@ -69,6 +70,9 @@ function Tarjeta_servicios({ servicio: inicial, admin }) {
             <p className="mt-2">Capacidad: {servicio.capacidad} persona(s)</p>
             <div className="gh-card-actions">
                 <button className="gh-btn gh-btn-secondary gh-btn-small" onClick={setId}>Ver detalles</button>
+                {!admin && esHabitacion && servicio.disponible && (
+                    <button className="gh-btn gh-btn-primary gh-btn-small" onClick={() => navegar(`/reservar?servicio=${id}`)}>Reservar</button>
+                )}
                 {admin && <button className="gh-btn gh-btn-secondary gh-btn-small" onClick={modificar}>Modificar</button>}
                 {admin && <button className="gh-btn gh-btn-danger gh-btn-small" onClick={eliminar}>Eliminar</button>}
             </div>
