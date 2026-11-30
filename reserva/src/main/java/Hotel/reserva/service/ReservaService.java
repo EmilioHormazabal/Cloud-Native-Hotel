@@ -123,6 +123,20 @@ public class ReservaService {
         return guardada;
     }
 
+    @Transactional
+    public Boolean r_cancelar(Integer id){
+        Reserva reserva = rep.findById(id)
+                .orElseThrow(() -> new EntidadNoEncontradaException("RES-001",
+                        "No existe una reserva con id: " + id));
+        if (Reserva.ESTADO_PAGO_CONFIRMADO.equals(reserva.getEstadoPago())) {
+            throw new BusinessRuleException("RES-013", HttpStatus.CONFLICT,
+                    "La reserva ya esta pagada y no se puede cancelar");
+        }
+        outbox.registrarCancelacion(reserva);
+        rep.delete(reserva);
+        return true;
+    }
+
     public Boolean r_eliminar(Integer id){
         if (!rep.existsById(id)) {
             throw new EntidadNoEncontradaException("RES-001",

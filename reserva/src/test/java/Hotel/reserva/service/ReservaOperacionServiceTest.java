@@ -3,6 +3,7 @@ package Hotel.reserva.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -17,11 +18,13 @@ import Hotel.reserva.client.ServicioInfo;
 import Hotel.reserva.client.UsuarioClient;
 import Hotel.reserva.client.UsuarioMe;
 import Hotel.reserva.dto.PagoRequest;
+import Hotel.reserva.dto.EventoReservaView;
 import Hotel.reserva.dto.ReservaCreateRequest;
 import Hotel.reserva.dto.ReservaSelfRequest;
 import Hotel.reserva.dto.ReservaUpdateRequest;
 import Hotel.reserva.entity.Reserva;
 import Hotel.reserva.exception.BusinessRuleException;
+import Hotel.reserva.exception.EntidadNoEncontradaException;
 import Hotel.reserva.repository.ReservaRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -49,6 +52,9 @@ class ReservaOperacionServiceTest {
 
     @Mock
     private ServicioClient servicioClient;
+
+    @Mock
+    private OutboxService outbox;
 
     @InjectMocks
     private ReservaOperacionService service;
@@ -200,6 +206,43 @@ class ReservaOperacionServiceTest {
     }
 
     @Test
+    void cancelarSelfPendienteDelegaEnCancelar() {
+        when(reservaService.r_recuperar(7)).thenReturn(reserva(7, 2));
+        when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
+        when(reservaService.r_cancelar(7)).thenReturn(true);
+
+        assertTrue(service.cancelarSelf(7, "token"));
+        verify(reservaService).r_cancelar(7);
+    }
+
+    @Test
+    void cancelarSelfAjenoDevuelve403() {
+        when(reservaService.r_recuperar(7)).thenReturn(reserva(7, 9));
+        when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
+
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> service.cancelarSelf(7, "token"));
+
+        assertEquals("AUTH-003", error.getCode());
+        verify(reservaService, never()).r_cancelar(7);
+    }
+
+    @Test
+    void cancelarSelfConfirmadaDevuelveRes013() {
+        Reserva reserva = reserva(7, 2);
+        reserva.setEstadoPago(Reserva.ESTADO_PAGO_CONFIRMADO);
+        when(reservaService.r_recuperar(7)).thenReturn(reserva);
+        when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
+
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> service.cancelarSelf(7, "token"));
+
+        assertEquals("RES-013", error.getCode());
+        assertEquals(HttpStatus.CONFLICT, error.getHttpStatus());
+        verify(reservaService, never()).r_cancelar(7);
+    }
+
+    @Test
     void recuperarParaPropietarioDevuelveReserva() {
         Reserva reserva = reserva(7, 2);
         when(reservaService.r_recuperar(7)).thenReturn(reserva);
@@ -226,6 +269,41 @@ class ReservaOperacionServiceTest {
 
         assertSame(reserva, service.recuperarPara(7, "token", true));
         verifyNoInteractions(usuarioClient);
+    }
+
+    @Test
+    void eventosParaPropioDevuelveEventos() {
+        when(reservaService.r_recuperar(7)).thenReturn(reserva(7, 2));
+        when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
+        when(outbox.eventosDeReserva(7)).thenReturn(List.of(evento()));
+
+        List<EventoReservaView> eventos = service.eventosPara(7, "token", false);
+
+        assertEquals(1, eventos.size());
+        assertEquals("Rabbit + Kafka", eventos.get(0).destino());
+    }
+
+    @Test
+    void eventosParaAjenoDevuelve403() {
+        when(reservaService.r_recuperar(7)).thenReturn(reserva(7, 9));
+        when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
+
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> service.eventosPara(7, "token", false));
+
+        assertEquals("AUTH-003", error.getCode());
+        verify(outbox, never()).eventosDeReserva(7);
+    }
+
+    @Test
+    void eventosParaCanceladaPropiaValidaSnapshot() {
+        when(reservaService.r_recuperar(7))
+                .thenThrow(new EntidadNoEncontradaException("RES-001", "No existe"));
+        when(outbox.eventosDeReserva(7)).thenReturn(List.of(evento()));
+        when(outbox.idUsuarioDeReserva(7)).thenReturn(2);
+        when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
+
+        assertEquals(1, service.eventosPara(7, "token", false).size());
     }
 
     @Test
@@ -277,6 +355,11 @@ class ReservaOperacionServiceTest {
 
     private ServicioInfo habitacion(int id, int precio, int capacidad, boolean disponible) {
         return new ServicioInfo(id, "Habitacion " + id, "habitacion", precio, capacidad, disponible);
+    }
+
+    private EventoReservaView evento() {
+        return new EventoReservaView(1L, "RESERVA_CREADA", "ENVIADO", 0,
+                null, null, "Rabbit + Kafka", null);
     }
 
     private Reserva conflicto(int id) {

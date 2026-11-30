@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.when;
 import Hotel.reserva.dto.PagoEvent;
 import Hotel.reserva.dto.ReservaEvent;
 import Hotel.reserva.entity.Reserva;
+import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.junit.jupiter.api.BeforeEach;
@@ -77,6 +79,23 @@ class KafkaEventPublisherTest {
         assertEquals(100000, evento.monto());
         assertEquals("TARJETA", evento.metodoPago());
         assertEquals(Reserva.ESTADO_PAGO_CONFIRMADO, evento.estadoPago());
+    }
+
+    @Test
+    void publicaCancelacionEnTopicReservasConElEventoDelOutbox() {
+        SendResult<Object, Object> resultado = mock(SendResult.class);
+        when(resultado.getRecordMetadata()).thenReturn(mock(RecordMetadata.class));
+        when(kafkaTemplate.send(anyString(), anyString(), any()))
+                .thenReturn(CompletableFuture.completedFuture(resultado));
+        ReservaEvent evento = new ReservaEvent("evt-c", "RESERVA_CANCELADA",
+                Instant.now().toString(), 1, 7, 9, "2026-12-01", "2026-12-03",
+                "Doble", 2, 100000, "PENDIENTE", null);
+
+        publisher.enviarReservaCancelada(evento);
+
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(kafkaTemplate).send(eq("reservas"), eq("7"), captor.capture());
+        assertSame(evento, captor.getValue());
     }
 
     @Test

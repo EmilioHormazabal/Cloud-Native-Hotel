@@ -47,6 +47,10 @@ public class KafkaEventPublisher {
         enviar(topicPagos, String.valueOf(reserva.getId()), pagoEvento(reserva));
     }
 
+    public void enviarReservaCancelada(ReservaEvent evento) {
+        enviar(topicReservas, String.valueOf(evento.reservaId()), evento);
+    }
+
     private ReservaEvent reservaEvento(Reserva reserva) {
         return new ReservaEvent(
                 UUID.randomUUID().toString(),

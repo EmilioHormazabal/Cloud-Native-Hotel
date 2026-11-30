@@ -21,6 +21,7 @@ public class OutboxEvent {
 
     public static final String RESERVA_CREADA = "RESERVA_CREADA";
     public static final String PAGO_CONFIRMADO = "PAGO_CONFIRMADO";
+    public static final String RESERVA_CANCELADA = "RESERVA_CANCELADA";
     public static final String PENDIENTE = "PENDIENTE";
     public static final String ENVIADO = "ENVIADO";
     public static final String FALLIDO = "FALLIDO";
@@ -50,4 +51,7 @@ public class OutboxEvent {
 
     @Column(name = "enviado_en")
     private LocalDateTime enviadoEn;
+
+    @Column(columnDefinition = "TEXT")
+    private String payload;
 }

@@ -221,6 +221,14 @@ class ReservaControllerTest {
     }
 
     @Test
+    void eventosPropioDevuelve200() throws Exception {
+        when(ops.eventosPara(eq(1), anyString(), eq(false))).thenReturn(List.of());
+        mvc.perform(get("/api/v1/reserva/1/eventos")
+                .with(jwt().authorities(new SimpleGrantedAuthority(ROLE_CLIENTE))))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     void pagoSinTokenDevuelve401() throws Exception {
         mvc.perform(put(PATH_PAGO)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -289,6 +297,34 @@ class ReservaControllerTest {
                 .with(jwt().authorities(new SimpleGrantedAuthority(ROLE_CLIENTE))))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath(JSON_CODE).value("AUTH-003"));
+    }
+
+    @Test
+    void cancelarSelfValidoDevuelve200() throws Exception {
+        when(ops.cancelarSelf(eq(1), anyString())).thenReturn(true);
+        mvc.perform(delete("/api/v1/reserva/1/self")
+                .with(jwt().authorities(new SimpleGrantedAuthority(ROLE_CLIENTE))))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void cancelarSelfAjenoDevuelve403() throws Exception {
+        when(ops.cancelarSelf(eq(2), anyString()))
+                .thenThrow(new BusinessRuleException("AUTH-003", HttpStatus.FORBIDDEN, "No autorizado"));
+        mvc.perform(delete("/api/v1/reserva/2/self")
+                .with(jwt().authorities(new SimpleGrantedAuthority(ROLE_CLIENTE))))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath(JSON_CODE).value("AUTH-003"));
+    }
+
+    @Test
+    void cancelarSelfConfirmadaDevuelve409() throws Exception {
+        when(ops.cancelarSelf(eq(1), anyString()))
+                .thenThrow(new BusinessRuleException("RES-013", HttpStatus.CONFLICT, "La reserva ya esta pagada"));
+        mvc.perform(delete("/api/v1/reserva/1/self")
+                .with(jwt().authorities(new SimpleGrantedAuthority(ROLE_CLIENTE))))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath(JSON_CODE).value("RES-013"));
     }
 
     @Test

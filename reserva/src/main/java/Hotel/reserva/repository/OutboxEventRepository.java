@@ -13,4 +13,6 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
     long countByEstado(String estado);
 
     List<OutboxEvent> findTop10ByOrderByIdDesc();
+
+    List<OutboxEvent> findByReservaIdOrderByIdAsc(Integer reservaId);
 }

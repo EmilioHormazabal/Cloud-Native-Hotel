@@ -1,11 +1,14 @@
 package Hotel.reserva.service;
 
+import Hotel.reserva.dto.ReservaEvent;
 import Hotel.reserva.entity.OutboxEvent;
 import Hotel.reserva.entity.Reserva;
 import Hotel.reserva.messaging.KafkaEventPublisher;
 import Hotel.reserva.messaging.ReservaEventPublisher;
 import Hotel.reserva.repository.OutboxEventRepository;
 import Hotel.reserva.repository.ReservaRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,7 @@ public class OutboxRelay {
     private final ReservaRepository reservas;
     private final ReservaEventPublisher rabbitPublisher;
     private final KafkaEventPublisher kafkaPublisher;
+    private final ObjectMapper objectMapper;
 
     @Scheduled(
             fixedDelayString = "${hotel.outbox.fixed-delay-ms:2000}",
@@ -40,6 +44,10 @@ public class OutboxRelay {
 
     private void procesar(OutboxEvent evento) {
         try {
+            if (OutboxEvent.RESERVA_CANCELADA.equals(evento.getTipo())) {
+                publicarCancelacion(evento);
+                return;
+            }
             Reserva reserva = reservas.findById(evento.getReservaId()).orElse(null);
             if (reserva == null) {
                 agotar(evento, "La reserva ya no existe");
@@ -54,9 +62,7 @@ public class OutboxRelay {
                 agotar(evento, "Tipo de evento desconocido");
                 return;
             }
-            evento.setEstado(OutboxEvent.ENVIADO);
-            evento.setEnviadoEn(LocalDateTime.now());
-            outbox.save(evento);
+            marcarEnviado(evento);
         } catch (Exception e) {
             evento.setIntentos(evento.getIntentos() + 1);
             evento.setEstado(evento.getIntentos() >= MAX_INTENTOS
@@ -68,6 +74,33 @@ public class OutboxRelay {
             log.warn("Outbox evento id={} tipo={} fallo intento {}/{}: {}",
                     evento.getId(), evento.getTipo(), evento.getIntentos(), MAX_INTENTOS, e.getMessage());
         }
+    }
+
+    private void publicarCancelacion(OutboxEvent evento) {
+        String payload = evento.getPayload();
+        if (payload == null || payload.isBlank()) {
+            agotar(evento, "Evento de cancelacion sin payload");
+            return;
+        }
+        ReservaEvent cancelacion;
+        try {
+            cancelacion = objectMapper.readValue(payload, ReservaEvent.class);
+        } catch (JsonProcessingException e) {
+            agotar(evento, "Payload de cancelacion invalido: " + e.getOriginalMessage());
+            return;
+        }
+        if (cancelacion.reservaId() == null) {
+            agotar(evento, "Payload de cancelacion sin reservaId");
+            return;
+        }
+        kafkaPublisher.enviarReservaCancelada(cancelacion);
+        marcarEnviado(evento);
+    }
+
+    private void marcarEnviado(OutboxEvent evento) {
+        evento.setEstado(OutboxEvent.ENVIADO);
+        evento.setEnviadoEn(LocalDateTime.now());
+        outbox.save(evento);
     }
 
     private void agotar(OutboxEvent evento, String motivo) {

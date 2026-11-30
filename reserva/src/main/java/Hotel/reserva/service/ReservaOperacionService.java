@@ -4,12 +4,14 @@ import Hotel.reserva.client.ServicioClient;
 import Hotel.reserva.client.ServicioInfo;
 import Hotel.reserva.client.UsuarioClient;
 import Hotel.reserva.client.UsuarioMe;
+import Hotel.reserva.dto.EventoReservaView;
 import Hotel.reserva.dto.PagoRequest;
 import Hotel.reserva.dto.ReservaCreateRequest;
 import Hotel.reserva.dto.ReservaSelfRequest;
 import Hotel.reserva.dto.ReservaUpdateRequest;
 import Hotel.reserva.entity.Reserva;
 import Hotel.reserva.exception.BusinessRuleException;
+import Hotel.reserva.exception.EntidadNoEncontradaException;
 import Hotel.reserva.repository.ReservaRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -34,6 +36,7 @@ public class ReservaOperacionService {
     private final ReservaService reservaService;
     private final UsuarioClient usuarioClient;
     private final ServicioClient servicioClient;
+    private final OutboxService outbox;
 
     public Reserva crearSelf(ReservaSelfRequest req, String token) {
         int noches = validarEstadia(req.fechaReserva(), req.fechaTermino());
@@ -75,6 +78,20 @@ public class ReservaOperacionService {
         return reservaService.r_confirmarPago(id, req);
     }
 
+    public Boolean cancelarSelf(Integer id, String token) {
+        Reserva reserva = reservaService.r_recuperar(id);
+        UsuarioMe usuario = usuarioClient.obtenerActual(token);
+        if (!Objects.equals(reserva.getIdUsuario(), usuario.id())) {
+            throw new BusinessRuleException("AUTH-003", HttpStatus.FORBIDDEN,
+                    "No autorizado para cancelar esta reserva");
+        }
+        if (Reserva.ESTADO_PAGO_CONFIRMADO.equals(reserva.getEstadoPago())) {
+            throw new BusinessRuleException("RES-013", HttpStatus.CONFLICT,
+                    "La reserva ya esta pagada y no se puede cancelar");
+        }
+        return reservaService.r_cancelar(id);
+    }
+
     public Reserva recuperarPara(Integer id, String token, boolean esAdmin) {
         Reserva reserva = reservaService.r_recuperar(id);
         if (!esAdmin && !Objects.equals(reserva.getIdUsuario(), usuarioClient.obtenerActual(token).id())) {
@@ -82,6 +99,31 @@ public class ReservaOperacionService {
                     "No autorizado para ver esta reserva");
         }
         return reserva;
+    }
+
+    public List<EventoReservaView> eventosPara(Integer id, String token, boolean esAdmin) {
+        try {
+            Reserva reserva = reservaService.r_recuperar(id);
+            if (!esAdmin && !Objects.equals(reserva.getIdUsuario(), usuarioClient.obtenerActual(token).id())) {
+                throw new BusinessRuleException("AUTH-003", HttpStatus.FORBIDDEN,
+                        "No autorizado para ver los eventos de esta reserva");
+            }
+            return outbox.eventosDeReserva(id);
+        } catch (EntidadNoEncontradaException e) {
+            List<EventoReservaView> eventos = outbox.eventosDeReserva(id);
+            if (eventos.isEmpty()) {
+                throw e;
+            }
+            if (!esAdmin) {
+                Integer idUsuario = outbox.idUsuarioDeReserva(id);
+                if (idUsuario == null
+                        || !Objects.equals(idUsuario, usuarioClient.obtenerActual(token).id())) {
+                    throw new BusinessRuleException("AUTH-003", HttpStatus.FORBIDDEN,
+                            "No autorizado para ver los eventos de esta reserva");
+                }
+            }
+            return eventos;
+        }
     }
 
     public List<Reserva> listarPara(Integer idUsuario, String token, boolean esAdmin) {

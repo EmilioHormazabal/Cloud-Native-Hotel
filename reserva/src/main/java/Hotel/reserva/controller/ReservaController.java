@@ -1,6 +1,7 @@
 package Hotel.reserva.controller;
 
 import Hotel.reserva.client.ServicioInfo;
+import Hotel.reserva.dto.EventoReservaView;
 import Hotel.reserva.dto.PagoRequest;
 import Hotel.reserva.dto.ReservaCreateRequest;
 import Hotel.reserva.dto.ReservaSelfRequest;
@@ -60,6 +61,13 @@ public class ReservaController {
         return ops.recuperarPara(id, jwt.getTokenValue(), esAdmin(auth));
     }
 
+    @GetMapping("/{id}/eventos")
+    public List<EventoReservaView> rc_eventos(@PathVariable Integer id,
+            @AuthenticationPrincipal Jwt jwt,
+            Authentication auth) {
+        return ops.eventosPara(id, jwt.getTokenValue(), esAdmin(auth));
+    }
+
     @GetMapping("/list")
     @PreAuthorize("hasRole('ADMIN')")
     public List<Reserva> rc_listar() {
@@ -105,6 +113,11 @@ public class ReservaController {
     public Reserva rc_confirmarPagoSelf(@PathVariable Integer id, @Valid @RequestBody PagoRequest req,
             @AuthenticationPrincipal Jwt jwt) {
         return ops.pagarSelf(id, req, jwt.getTokenValue());
+    }
+
+    @DeleteMapping("/{id}/self")
+    public Boolean rc_cancelarSelf(@PathVariable Integer id, @AuthenticationPrincipal Jwt jwt) {
+        return ops.cancelarSelf(id, jwt.getTokenValue());
     }
 
     @DeleteMapping("/delete/{id}")
