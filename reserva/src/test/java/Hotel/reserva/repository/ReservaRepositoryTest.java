@@ -19,12 +19,11 @@ class ReservaRepositoryTest {
     private ReservaRepository rep;
 
     private Reserva reserva1;
-    private Reserva reserva2;
 
     @BeforeEach
     void setUp() {
         reserva1 = rep.save(reserva(1, 1, "2026-12-01", "2026-12-03"));
-        reserva2 = rep.save(reserva(2, 2, "2026-12-02", "2026-12-04"));
+        rep.save(reserva(2, 2, "2026-12-02", "2026-12-04"));
     }
 
     @Test

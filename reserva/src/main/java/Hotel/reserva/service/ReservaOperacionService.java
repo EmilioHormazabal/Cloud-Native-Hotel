@@ -39,17 +39,17 @@ public class ReservaOperacionService {
     private final OutboxService outbox;
 
     public Reserva crearSelf(ReservaSelfRequest req, String token) {
-        int noches = validarEstadia(req.fechaReserva(), req.fechaTermino());
+        validarEstadia(req.fechaReserva(), req.fechaTermino());
         UsuarioMe usuario = usuarioClient.obtenerActual(token);
         return crear(req.idServicio(), usuario.id(), req.fechaReserva(), req.fechaTermino(),
-                req.cantidadPersonas(), noches, token, null);
+                req.cantidadPersonas(), token, null);
     }
 
     public Reserva crearAdmin(ReservaCreateRequest req, String idempotencyKey, String token) {
-        int noches = validarEstadia(req.fechaReserva(), req.fechaTermino());
+        validarEstadia(req.fechaReserva(), req.fechaTermino());
         usuarioClient.obtenerPorId(req.idUsuario(), token);
         return crear(req.idServicio(), req.idUsuario(), req.fechaReserva(), req.fechaTermino(),
-                req.cantidadPersonas(), noches, token, idempotencyKey);
+                req.cantidadPersonas(), token, idempotencyKey);
     }
 
     @Transactional
@@ -147,7 +147,8 @@ public class ReservaOperacionService {
     }
 
     private Reserva crear(Integer idServicio, Integer idUsuario, LocalDate inicio, LocalDate fin,
-            Integer cantidadPersonas, int noches, String token, String idempotencyKey) {
+            Integer cantidadPersonas, String token, String idempotencyKey) {
+        int noches = validarEstadia(inicio, fin);
         ServicioInfo servicio = servicioClient.obtener(idServicio, token);
         validarServicio(servicio, cantidadPersonas);
         validarSolapamiento(idServicio, inicio, fin, null);
