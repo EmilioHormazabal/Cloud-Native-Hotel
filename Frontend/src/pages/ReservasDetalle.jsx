@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { obtenerDashboard } from '../services/bffService'
 import { formatearPrecio } from '../utils/format'
 import EventosReserva from '../components/EventosReserva'
+import { normalizarId } from '../utils/id'
 
-function Reservas_detalle() {
+function ReservasDetalle() {
 
     const [reserva, setReserva] = useState(null)
     const [error, setError] = useState(null)
     const navegar = useNavigate()
-    const id = Number(localStorage.getItem("ID_R"))
+    const id = normalizarId(localStorage.getItem("ID_R"))
 
     useEffect(()=>{
         const cargarReserva = async() => {
@@ -31,7 +32,7 @@ function Reservas_detalle() {
                 setError(e?.response?.data?.message || e.message)
             }
         }
-        cargarReserva()
+        void cargarReserva()
     },[id])
 
     return(
@@ -68,4 +69,4 @@ function Reservas_detalle() {
     )
 }
 
-export default Reservas_detalle
+export default ReservasDetalle

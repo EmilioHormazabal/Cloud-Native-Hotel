@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
-import Formulario_servicios from '../components/Formulario_servicios'
-import Tarjeta_servicios from '../components/Tarjeta_servicios'
+import FormularioServicios from '../components/FormularioServicios'
+import TarjetaServicios from '../components/TarjetaServicios'
 import { listarServicios } from '../services/servicioService'
 import { listarReservasAdmin } from '../services/reservaService'
 import { formatearPrecio } from '../utils/format'
 
 const PAGE_SIZE = 10
 
-function Panel_admin() {
+function PanelAdmin() {
 
     const [showFormulario, setShowFormulario] = useState(false)
     const [servicios, setServicios] = useState([])
@@ -24,7 +24,7 @@ function Panel_admin() {
                 setError(e?.response?.data?.message || e.message)
             }
         }
-        cargarServicios()
+        void cargarServicios()
     },[showFormulario])
 
     useEffect(()=>{
@@ -38,7 +38,7 @@ function Panel_admin() {
                 setErrorReservas(e?.response?.data?.message || e.message)
             }
         }
-        cargarReservas()
+        void cargarReservas()
     },[])
 
     const totalPaginas = Math.max(1, Math.ceil(reservas.length / PAGE_SIZE))
@@ -61,7 +61,7 @@ function Panel_admin() {
             </div>
             <div className="gh-grid">
                 {servicios.map((s)=>(
-                    <Tarjeta_servicios servicio={s} key={s.id} admin/>
+                    <TarjetaServicios servicio={s} key={s.id} admin/>
                 ))}
             </div>
 
@@ -121,9 +121,9 @@ function Panel_admin() {
                 </>
             )}
 
-            {showFormulario && <Formulario_servicios show={setShowFormulario}/>}
+            {showFormulario && <FormularioServicios show={setShowFormulario}/>}
         </section>
     )
 }
 
-export default Panel_admin
+export default PanelAdmin

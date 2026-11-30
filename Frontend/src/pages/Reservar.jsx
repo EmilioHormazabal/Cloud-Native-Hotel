@@ -158,74 +158,21 @@ function Reservar() {
     }
 
     if (reserva) {
-        const confirmada = reserva.estadoPago === 'CONFIRMADO'
-        if (cancelada) {
-            return (
-                <section className="gh-page">
-                    <header className="gh-page-head">
-                        <div>
-                            <p className="gh-eyebrow">Reserva</p>
-                            <h1>Reserva cancelada</h1>
-                            <p>La reserva #{reserva.id} fue cancelada y la habitacion quedo liberada.</p>
-                        </div>
-                    </header>
-                    <article className="gh-card">
-                        <div className="gh-card-actions">
-                            <button className="gh-btn gh-btn-primary" onClick={reiniciar}>Reservar otra</button>
-                            <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/mis_reservas')}>Ver mis reservas</button>
-                            <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/servicios')}>Volver a servicios</button>
-                        </div>
-                    </article>
-                    <EventosReserva reservaId={reserva.id} />
-                </section>
-            )
-        }
         return (
-            <section className="gh-page">
-                <header className="gh-page-head">
-                    <div>
-                        <p className="gh-eyebrow">Reserva</p>
-                        <h1>{confirmada ? 'Reserva confirmada' : 'Reserva creada'}</h1>
-                        <p>{confirmada ? 'Tu pago fue registrado.' : 'Puedes pagar ahora para confirmar tu estadia.'}</p>
-                    </div>
-                    <span className={`gh-badge ${confirmada ? '' : 'gh-badge-pending'}`}>{reserva.estadoPago || 'PENDIENTE'}</span>
-                </header>
-                <article className="gh-card">
-                    <div className="gh-detail-list">
-                        <div className="gh-detail-row"><span>Reserva</span><strong>#{reserva.id}</strong></div>
-                        <div className="gh-detail-row"><span>Habitacion</span><strong>{reserva.tipoReserva}</strong></div>
-                        <div className="gh-detail-row"><span>Desde</span><strong>{reserva.fechaReserva}</strong></div>
-                        <div className="gh-detail-row"><span>Hasta</span><strong>{reserva.fechaTermino}</strong></div>
-                        <div className="gh-detail-row"><span>Noches</span><strong>{reserva.noches ?? noches}</strong></div>
-                        <div className="gh-detail-row"><span>Total</span><strong>${formatearPrecio(reserva.valorFinal)}</strong></div>
-                        {reserva.referenciaPago && <div className="gh-detail-row"><span>Referencia</span><strong>{reserva.referenciaPago}</strong></div>}
-                    </div>
-                    {!confirmada && (
-                        <div className="gh-card-actions">
-                            <div className="gh-field">
-                                <label htmlFor="metodoPago">Metodo de pago</label>
-                                <select id="metodoPago" value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)}>
-                                    {METODOS.map((metodo) => <option key={metodo} value={metodo}>{metodo}</option>)}
-                                </select>
-                            </div>
-                            <button className="gh-btn gh-btn-primary" onClick={pagar} disabled={pagando}>
-                                {pagando ? 'Pagando...' : 'Pagar ahora'}
-                            </button>
-                            <button className="gh-btn gh-btn-secondary" onClick={cancelar} disabled={cancelando}>
-                                {cancelando ? 'Cancelando...' : 'Cancelar reserva'}
-                            </button>
-                        </div>
-                    )}
-                    {errorPago && <p className="gh-error">{errorPago}</p>}
-                    {errorCancelar && <p className="gh-error">{errorCancelar}</p>}
-                    <div className="gh-card-actions">
-                        <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/mis_reservas')}>Ver mis reservas</button>
-                        <button className="gh-btn gh-btn-secondary" onClick={reiniciar}>Reservar otra</button>
-                        <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/servicios')}>Volver a servicios</button>
-                    </div>
-                </article>
-                <EventosReserva reservaId={reserva.id} />
-            </section>
+            <ResultadoReserva
+                reserva={reserva}
+                noches={noches}
+                cancelada={cancelada}
+                metodoPago={metodoPago}
+                setMetodoPago={setMetodoPago}
+                pagando={pagando}
+                cancelando={cancelando}
+                errorPago={errorPago}
+                errorCancelar={errorCancelar}
+                pagar={pagar}
+                cancelar={cancelar}
+                reiniciar={reiniciar}
+            />
         )
     }
 
@@ -302,6 +249,94 @@ function Reservar() {
                     </div>
                 </>
             )}
+        </section>
+    )
+}
+
+function ResultadoReserva({
+    reserva,
+    noches,
+    cancelada,
+    metodoPago,
+    setMetodoPago,
+    pagando,
+    cancelando,
+    errorPago,
+    errorCancelar,
+    pagar,
+    cancelar,
+    reiniciar,
+}) {
+    const navegar = useNavigate()
+    const confirmada = reserva.estadoPago === 'CONFIRMADO'
+
+    if (cancelada) {
+        return (
+            <section className="gh-page">
+                <header className="gh-page-head">
+                    <div>
+                        <p className="gh-eyebrow">Reserva</p>
+                        <h1>Reserva cancelada</h1>
+                        <p>La reserva #{reserva.id} fue cancelada y la habitacion quedo liberada.</p>
+                    </div>
+                </header>
+                <article className="gh-card">
+                    <div className="gh-card-actions">
+                        <button className="gh-btn gh-btn-primary" onClick={reiniciar}>Reservar otra</button>
+                        <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/mis_reservas')}>Ver mis reservas</button>
+                        <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/servicios')}>Volver a servicios</button>
+                    </div>
+                </article>
+                <EventosReserva reservaId={reserva.id} />
+            </section>
+        )
+    }
+
+    return (
+        <section className="gh-page">
+            <header className="gh-page-head">
+                <div>
+                    <p className="gh-eyebrow">Reserva</p>
+                    <h1>{confirmada ? 'Reserva confirmada' : 'Reserva creada'}</h1>
+                    <p>{confirmada ? 'Tu pago fue registrado.' : 'Puedes pagar ahora para confirmar tu estadia.'}</p>
+                </div>
+                <span className={`gh-badge ${confirmada ? '' : 'gh-badge-pending'}`}>{reserva.estadoPago || 'PENDIENTE'}</span>
+            </header>
+            <article className="gh-card">
+                <div className="gh-detail-list">
+                    <div className="gh-detail-row"><span>Reserva</span><strong>#{reserva.id}</strong></div>
+                    <div className="gh-detail-row"><span>Habitacion</span><strong>{reserva.tipoReserva}</strong></div>
+                    <div className="gh-detail-row"><span>Desde</span><strong>{reserva.fechaReserva}</strong></div>
+                    <div className="gh-detail-row"><span>Hasta</span><strong>{reserva.fechaTermino}</strong></div>
+                    <div className="gh-detail-row"><span>Noches</span><strong>{reserva.noches ?? noches}</strong></div>
+                    <div className="gh-detail-row"><span>Total</span><strong>${formatearPrecio(reserva.valorFinal)}</strong></div>
+                    {reserva.referenciaPago && <div className="gh-detail-row"><span>Referencia</span><strong>{reserva.referenciaPago}</strong></div>}
+                </div>
+                {!confirmada && (
+                    <div className="gh-card-actions">
+                        <div className="gh-field">
+                            <label htmlFor="metodoPago">Metodo de pago</label>
+                            <select id="metodoPago" value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)}>
+                                {METODOS.map((metodo) => <option key={metodo} value={metodo}>{metodo}</option>)}
+                            </select>
+                        </div>
+                        <button className="gh-btn gh-btn-primary" onClick={pagar} disabled={pagando}>
+                            {pagando ? 'Pagando...' : 'Pagar ahora'}
+                        </button>
+                        <button className="gh-btn gh-btn-secondary" onClick={cancelar} disabled={cancelando}>
+                            {cancelando ? 'Cancelando...' : 'Cancelar reserva'}
+                        </button>
+                    </div>
+                )}
+                {errorPago && <p className="gh-error">{errorPago}</p>}
+                {errorCancelar && <p className="gh-error">{errorCancelar}</p>}
+                <div className="gh-card-actions">
+                    <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/mis_reservas')}>Ver mis reservas</button>
+                    <button className="gh-btn gh-btn-secondary" onClick={reiniciar}>Reservar otra</button>
+                    <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/servicios')}>Volver a servicios</button>
+                </div>
+            </article>
+            <EventosReserva reservaId={reserva.id} />
         </section>
     )
 }

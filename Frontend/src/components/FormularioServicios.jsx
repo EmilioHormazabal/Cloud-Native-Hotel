@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { obtenerServicio, modificarServicio } from '../services/servicioService'
+import { useState } from 'react'
+import { registrarServicio } from '../services/servicioService'
 
-function Modificar_servicios({ show }) {
+function FormularioServicios({show}){
 
     const [t_servicio, setT_servicio]       = useState("")
     const [precio, setPrecio]               = useState(0)
@@ -12,9 +12,8 @@ function Modificar_servicios({ show }) {
     const [nombre, setNombre]               = useState("")
     const [desc, setDesc]                   = useState("")
 
-    const guardarModificacion = async() => {
+    const guardarServicio = async() => {
         if(precio>0&&capacidad>0&&n_habitacion>=0&&t_servicio!==""&&nivel_s!==""){
-            const id = localStorage.getItem("ID_S")
             const servicio = {
                 tipoServicio: t_servicio,
                 precio: precio,
@@ -26,10 +25,10 @@ function Modificar_servicios({ show }) {
                 descripcion: desc
             }
             try {
-                await modificarServicio(id, servicio)
+                await registrarServicio(servicio)
                 show(false)
             } catch {
-                alert("No se pudo modificar el servicio")
+                alert("No se pudo registrar el servicio")
             }
         }else{
             alert("Precio y capacidad deben ser mayores a 0, y tipo/nivel de servicio son obligatorios")
@@ -40,30 +39,11 @@ function Modificar_servicios({ show }) {
         show(false)
     }
 
-    useEffect(()=>{
-        const cargarServicio = async() => {
-            try {
-                const res = await obtenerServicio(localStorage.getItem("ID_S"))
-                setT_servicio(res.tipoServicio)
-                setPrecio(res.precio)
-                setN_habitacion(res.numHabitacion)
-                setCapacidad(res.capacidad)
-                setDisponible(res.disponible)
-                setNivel_s(res.nivelServicio)
-                setNombre(res.nombre)
-                setDesc(res.descripcion)
-            } catch {
-                alert("No se pudo cargar el servicio")
-            }
-        }
-        cargarServicio()
-    },[])
-
     return(
         <section className="gh-modal-backdrop">
-            <form className="gh-modal" onSubmit={(e)=>{e.preventDefault(); guardarModificacion()}}>
-                <p className="gh-eyebrow">Editar servicio</p>
-                <h2>Modificar servicio</h2>
+            <form className="gh-modal" onSubmit={(e)=>{e.preventDefault(); void guardarServicio()}}>
+                <p className="gh-eyebrow">Nuevo servicio</p>
+                <h2>Registrar servicio</h2>
                 <div className="gh-field">
                     <label htmlFor="n_habitacion">ID de servicio o habitación:</label>
                     <input id="n_habitacion" type="number" required value={n_habitacion} onChange={(e)=>setN_habitacion(e.target.value)} />
@@ -106,10 +86,10 @@ function Modificar_servicios({ show }) {
                 </div>
                 <label className="gh-check">
                     <input id="disponible" type="checkbox" checked={disponible} onChange={(e)=>setDisponible(e.target.checked)} />
-                    ¿Está disponible?
+                    <span>¿Está disponible?</span>
                 </label>
                 <div className="gh-form-actions">
-                    <button className="gh-btn gh-btn-primary" type="submit">Modificar</button>
+                    <button className="gh-btn gh-btn-primary" type="submit">Registrar</button>
                     <button className="gh-btn gh-btn-secondary" type="button" onClick={cerrarFormulario}>Cerrar</button>
                 </div>
             </form>
@@ -117,4 +97,4 @@ function Modificar_servicios({ show }) {
     )
 }
 
-export default Modificar_servicios
+export default FormularioServicios

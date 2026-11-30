@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Tarjeta_servicios from '../components/Tarjeta_servicios'
+import TarjetaServicios from '../components/TarjetaServicios'
 import { listarServicios } from '../services/servicioService'
 
 function Servicios() {
@@ -18,7 +18,7 @@ function Servicios() {
                 setCargando(false)
             }
         }
-        cargarServicios()
+        void cargarServicios()
     },[])
 
     return(
@@ -36,7 +36,7 @@ function Servicios() {
             {!cargando && !error && servicios.length === 0 && <p className="gh-empty">No hay servicios disponibles.</p>}
             <div className="gh-grid">
                 {servicios.map((s)=>(
-                    <Tarjeta_servicios servicio={s} key={s.id}/>
+                    <TarjetaServicios servicio={s} key={s.id}/>
                 ))}
             </div>
         </section>

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Panel_admin from './Panel_admin'
+import PanelAdmin from './PanelAdmin'
 import { listarServicios } from '../services/servicioService'
 import { listarReservasAdmin } from '../services/reservaService'
 
@@ -20,12 +20,12 @@ vi.mock('../services/reservaService', () => ({
 function renderPanel() {
   return render(
     <MemoryRouter>
-      <Panel_admin />
+      <PanelAdmin />
     </MemoryRouter>,
   )
 }
 
-describe('Panel_admin', () => {
+describe('PanelAdmin', () => {
   beforeEach(() => {
     listarServicios.mockResolvedValue([
       { id: 1, nombre: 'Spa', descripcion: 'Relajación', precio: 50000, capacidad: 1 },

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { obtenerDashboard } from '../services/bffService'
 import { cancelarReservaSelf, pagarReservaSelf } from '../services/reservaService'
 import { formatearPrecio } from '../utils/format'
+import { normalizarId } from '../utils/id'
 
 function mensajeDeError(error, respaldo) {
     return error?.response?.data?.message || respaldo
@@ -33,11 +34,13 @@ function Reservas() {
                 setCargando(false)
             }
         }
-        cargarReservas()
+        void cargarReservas()
     }, [recarga])
 
     const verDetalle = (id) => {
-        localStorage.setItem("ID_R", id)
+        const idSeguro = normalizarId(id)
+        if (idSeguro === null) return
+        localStorage.setItem("ID_R", idSeguro)
         navegar("/mis_reservas/detalle")
     }
 

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Reservas_detalle from './Reservas_detalle'
+import ReservasDetalle from './ReservasDetalle'
 import { obtenerDashboard } from '../services/bffService'
 import { listarEventosReserva } from '../services/reservaService'
 
@@ -13,7 +13,7 @@ vi.mock('../services/reservaService', () => ({
   listarEventosReserva: vi.fn(),
 }))
 
-describe('Reservas_detalle', () => {
+describe('ReservasDetalle', () => {
   beforeEach(() => {
     localStorage.setItem('ID_R', '8')
     listarEventosReserva.mockResolvedValue([
@@ -40,7 +40,7 @@ describe('Reservas_detalle', () => {
   it('muestra la reserva solicitada', async () => {
     render(
       <MemoryRouter>
-        <Reservas_detalle />
+        <ReservasDetalle />
       </MemoryRouter>,
     )
     expect(await screen.findByText('Detalle de reserva')).toBeInTheDocument()
@@ -53,7 +53,7 @@ describe('Reservas_detalle', () => {
     localStorage.setItem('ID_R', '99')
     render(
       <MemoryRouter>
-        <Reservas_detalle />
+        <ReservasDetalle />
       </MemoryRouter>,
     )
     expect(await screen.findByText('No se encontró la reserva solicitada')).toBeInTheDocument()
@@ -63,7 +63,7 @@ describe('Reservas_detalle', () => {
     localStorage.removeItem('ID_R')
     render(
       <MemoryRouter>
-        <Reservas_detalle />
+        <ReservasDetalle />
       </MemoryRouter>,
     )
     expect(await screen.findByText('No se indicó una reserva')).toBeInTheDocument()

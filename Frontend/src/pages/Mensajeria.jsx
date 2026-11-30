@@ -32,8 +32,10 @@ function Mensajeria() {
             }
         }
 
-        cargar()
-        const timer = setInterval(cargar, 5000)
+        void cargar()
+        const timer = setInterval(() => {
+            void cargar()
+        }, 5000)
         return () => {
             activo = false
             clearInterval(timer)

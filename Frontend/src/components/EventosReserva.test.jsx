@@ -54,8 +54,25 @@ describe('EventosReserva', () => {
     expect(await screen.findByText(/No se pudieron cargar los eventos: sin conexión/)).toBeInTheDocument()
   })
 
-  it('muestra estados, destinos y fallbacks de los eventos', async () => {
-    listarEventosReserva.mockResolvedValue([
+  it('formatea un timestamp con zona explícita', async () => {
+    listarEventosReserva.mockResolvedValue([{
+      id: 21,
+      tipo: 'RESERVA_CANCELADA',
+      estado: 'ENVIADO',
+      destino: 'Kafka (reservas)',
+      creadoEn: '2026-11-30T08:03:36Z',
+      enviadoEn: '2026-11-30T08:03:36Z',
+      eventId: 'evt-z',
+    }])
+
+    renderEventos()
+
+    expect(await screen.findByText('Reserva cancelada')).toBeInTheDocument()
+    expect(screen.getByText('evt-z')).toBeInTheDocument()
+    expect(screen.getAllByText(/30-11-26/).length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('muestra estados, destinos y fallbacks de los eventos', async () => {    listarEventosReserva.mockResolvedValue([
       {
         id: 17,
         tipo: 'RESERVA_CREADA',
@@ -96,6 +113,6 @@ describe('EventosReserva', () => {
     expect(screen.getByText('evt-1')).toBeInTheDocument()
     expect(screen.getByText('fecha-invalida')).toBeInTheDocument()
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText(/2026/).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(/30-11-26/).length).toBeGreaterThanOrEqual(1)
   })
 })

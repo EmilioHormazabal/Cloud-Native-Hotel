@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { obtenerServicio, eliminarServicio } from '../services/servicioService'
 import { useNavigate } from 'react-router-dom'
-import Modificar_servicios from './Modificar_servicios'
+import ModificarServicios from './ModificarServicios'
 import { formatearPrecio } from '../utils/format'
+import { normalizarId } from '../utils/id'
 
-function Tarjeta_servicios({ servicio: inicial, admin }) {
+function TarjetaServicios({ servicio: inicial, admin }) {
 
     const [servicio, setServicio] = useState(inicial)
     const [show, setShow] = useState(true)
@@ -12,20 +13,32 @@ function Tarjeta_servicios({ servicio: inicial, admin }) {
     const [recargar, setRecargar] = useState(false)
     const navegar = useNavigate()
 
-    const id = inicial.id
+    const id = normalizarId(inicial.id)
     const esHabitacion = (servicio.tipoServicio || '').toLowerCase().includes('habit')
 
     const setId = () => {
+        if (id === null) {
+            alert('Servicio inválido')
+            return
+        }
         localStorage.setItem("ID_S", id)
         navegar("/servicios/detalle")
     }
 
     const modificar = () => {
+        if (id === null) {
+            alert('Servicio inválido')
+            return
+        }
         localStorage.setItem("ID_S", id)
         setModificando(true)
     }
 
     const eliminar = async () => {
+        if (id === null) {
+            alert('Servicio inválido')
+            return
+        }
         if (confirm(`¿Eliminar el servicio "${servicio.nombre}"?`)) {
             try {
                 await eliminarServicio(id)
@@ -37,7 +50,7 @@ function Tarjeta_servicios({ servicio: inicial, admin }) {
     }
 
     useEffect(()=>{
-        if (!recargar) return
+        if (!recargar || id === null) return
         const cargarServicio = async() => {
             try {
                 setServicio(await obtenerServicio(id))
@@ -47,7 +60,7 @@ function Tarjeta_servicios({ servicio: inicial, admin }) {
                 setRecargar(false)
             }
         }
-        cargarServicio()
+        void cargarServicio()
     },[recargar, id])
 
     const cerrarModificacion = (abierto) => {
@@ -77,9 +90,9 @@ function Tarjeta_servicios({ servicio: inicial, admin }) {
                 {admin && <button className="gh-btn gh-btn-danger gh-btn-small" onClick={eliminar}>Eliminar</button>}
             </div>
         </article>
-        {modificando && <Modificar_servicios show={cerrarModificacion}/>}
+            {modificando && <ModificarServicios show={cerrarModificacion}/>}
         </>
     )
 }
 
-export default Tarjeta_servicios
+export default TarjetaServicios

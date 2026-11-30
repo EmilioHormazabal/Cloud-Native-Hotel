@@ -19,11 +19,11 @@ function Login() {
     }, [isAuthenticated, instance])
 
     const handleLogin = () => {
-        instance.loginRedirect(loginRequest)
+        Promise.resolve(instance.loginRedirect(loginRequest)).catch(() => {})
     }
 
     const handleLogout = () => {
-        instance.logoutRedirect()
+        Promise.resolve(instance.logoutRedirect()).catch(() => {})
     }
 
     return (

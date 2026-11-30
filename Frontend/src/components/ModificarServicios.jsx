@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { registrarServicio } from '../services/servicioService'
+import { useEffect, useState } from 'react'
+import { obtenerServicio, modificarServicio } from '../services/servicioService'
+import { normalizarId } from '../utils/id'
 
-function Formulario_servicios({show}){
+function ModificarServicios({ show }) {
 
     const [t_servicio, setT_servicio]       = useState("")
     const [precio, setPrecio]               = useState(0)
@@ -12,8 +13,13 @@ function Formulario_servicios({show}){
     const [nombre, setNombre]               = useState("")
     const [desc, setDesc]                   = useState("")
 
-    const guardarServicio = async() => {
+    const guardarModificacion = async() => {
         if(precio>0&&capacidad>0&&n_habitacion>=0&&t_servicio!==""&&nivel_s!==""){
+            const id = normalizarId(localStorage.getItem("ID_S"))
+            if (id === null) {
+                alert("No se indicó un servicio válido")
+                return
+            }
             const servicio = {
                 tipoServicio: t_servicio,
                 precio: precio,
@@ -25,10 +31,10 @@ function Formulario_servicios({show}){
                 descripcion: desc
             }
             try {
-                await registrarServicio(servicio)
+                await modificarServicio(id, servicio)
                 show(false)
             } catch {
-                alert("No se pudo registrar el servicio")
+                alert("No se pudo modificar el servicio")
             }
         }else{
             alert("Precio y capacidad deben ser mayores a 0, y tipo/nivel de servicio son obligatorios")
@@ -39,11 +45,35 @@ function Formulario_servicios({show}){
         show(false)
     }
 
+    useEffect(()=>{
+        const cargarServicio = async() => {
+            const id = normalizarId(localStorage.getItem("ID_S"))
+            if (id === null) {
+                alert("No se indicó un servicio válido")
+                return
+            }
+            try {
+                const res = await obtenerServicio(id)
+                setT_servicio(res.tipoServicio)
+                setPrecio(res.precio)
+                setN_habitacion(res.numHabitacion)
+                setCapacidad(res.capacidad)
+                setDisponible(res.disponible)
+                setNivel_s(res.nivelServicio)
+                setNombre(res.nombre)
+                setDesc(res.descripcion)
+            } catch {
+                alert("No se pudo cargar el servicio")
+            }
+        }
+        void cargarServicio()
+    },[])
+
     return(
         <section className="gh-modal-backdrop">
-            <form className="gh-modal" onSubmit={(e)=>{e.preventDefault(); guardarServicio()}}>
-                <p className="gh-eyebrow">Nuevo servicio</p>
-                <h2>Registrar servicio</h2>
+            <form className="gh-modal" onSubmit={(e)=>{e.preventDefault(); void guardarModificacion()}}>
+                <p className="gh-eyebrow">Editar servicio</p>
+                <h2>Modificar servicio</h2>
                 <div className="gh-field">
                     <label htmlFor="n_habitacion">ID de servicio o habitación:</label>
                     <input id="n_habitacion" type="number" required value={n_habitacion} onChange={(e)=>setN_habitacion(e.target.value)} />
@@ -86,10 +116,10 @@ function Formulario_servicios({show}){
                 </div>
                 <label className="gh-check">
                     <input id="disponible" type="checkbox" checked={disponible} onChange={(e)=>setDisponible(e.target.checked)} />
-                    ¿Está disponible?
+                    <span>¿Está disponible?</span>
                 </label>
                 <div className="gh-form-actions">
-                    <button className="gh-btn gh-btn-primary" type="submit">Registrar</button>
+                    <button className="gh-btn gh-btn-primary" type="submit">Modificar</button>
                     <button className="gh-btn gh-btn-secondary" type="button" onClick={cerrarFormulario}>Cerrar</button>
                 </div>
             </form>
@@ -97,4 +127,4 @@ function Formulario_servicios({show}){
     )
 }
 
-export default Formulario_servicios
+export default ModificarServicios

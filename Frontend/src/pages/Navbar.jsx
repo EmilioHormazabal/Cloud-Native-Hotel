@@ -16,7 +16,7 @@ function Navbar() {
     const isAdmin = roles.includes('Admin')
 
     const cerrarSesion = () => {
-        instance.logoutRedirect()
+        Promise.resolve(instance.logoutRedirect()).catch(() => {})
     }
 
     return(

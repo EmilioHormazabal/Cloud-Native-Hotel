@@ -14,10 +14,17 @@ const ESTADOS = {
     AGOTADO: 'No publicado',
 }
 
+const FORMATO_FECHA = new Intl.DateTimeFormat('es-CL', {
+    timeZone: 'America/Santiago',
+    dateStyle: 'short',
+    timeStyle: 'medium',
+})
+
 function formatearFecha(valor) {
     if (!valor) return '—'
-    const fecha = new Date(valor)
-    return Number.isNaN(fecha.getTime()) ? valor : fecha.toLocaleString('es-CL')
+    const normalizado = /(?:Z|[+-]\d{2}:?\d{2})$/.test(valor) ? valor : `${valor}Z`
+    const fecha = new Date(normalizado)
+    return Number.isNaN(fecha.getTime()) ? valor : FORMATO_FECHA.format(fecha)
 }
 
 function EventosReserva({ reservaId }) {
@@ -37,14 +44,16 @@ function EventosReserva({ reservaId }) {
                 setEventos(lista)
                 setError(null)
                 if (lista.some((evento) => ['PENDIENTE', 'FALLIDO'].includes(evento.estado))) {
-                    timer = setTimeout(cargar, 2000)
+                    timer = setTimeout(() => {
+                        void cargar()
+                    }, 2000)
                 }
             } catch (e) {
                 if (activo) setError(e?.response?.data?.message || e.message)
             }
         }
 
-        cargar()
+        void cargar()
         return () => {
             activo = false
             if (timer) clearTimeout(timer)

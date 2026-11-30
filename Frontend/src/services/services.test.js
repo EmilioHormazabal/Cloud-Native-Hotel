@@ -70,4 +70,10 @@ describe('servicios', () => {
       url: '/api/v1/reserva/10/eventos',
     }))
   })
+
+  it('rechaza ids invalidos de servicio', async () => {
+    await expect(obtenerServicio('../../1')).rejects.toThrow('ID de servicio inválido')
+    await expect(modificarServicio(0, {})).rejects.toThrow('ID de servicio inválido')
+    await expect(eliminarServicio(null)).rejects.toThrow('ID de servicio inválido')
+  })
 })

@@ -16,6 +16,9 @@ apiClient.interceptors.request.use(async (config) => {
 })
 
 export async function apiRequest({ baseURL, url, method = 'get', data }) {
+    if (typeof url !== 'string' || !url.startsWith('/api/v1/') || url.includes('://') || url.includes('..')) {
+        throw new Error('Ruta de API inválida')
+    }
     const response = await apiClient.request({ baseURL, url, method, data })
     return response.data
 }
