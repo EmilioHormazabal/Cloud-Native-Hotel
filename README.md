@@ -639,7 +639,9 @@ Todos los topics usan `cleanup.policy=delete` y `min.insync.replicas=2`.
   `enable.idempotence=true`, `max.block.ms=3000`.
 - Productor de `broker-admin`: `acks=all`, `retries=3`,
   `enable.idempotence=true`, `max.block.ms=5000`.
-- La key de ambos eventos es el `reservaId`.
+- La key de ambos eventos es el `idUsuario`. Los eventos del mismo usuario
+  caen en la misma partición y conservan orden por usuario. El `reservaId` y el
+  `eventId` siguen en el value.
 
 #### Consumidores, offsets y lag
 
@@ -846,10 +848,12 @@ Estructura del mensaje (envelope):
 `PagoEvent`: `pagoId`, `reservaId`, `idUsuario`, `monto`, `metodoPago`,
 `estadoPago`.
 
-La clave (key) de Kafka es el `reservaId`. Los eventos de reserva se publican en
+La clave (key) de Kafka es el `idUsuario`. Los eventos de reserva se publican en
 `reservas` y los de pago en `pagos`, los fallos de consumo se derivan a
 `reservas.DLT` o `pagos.DLT`. La cancelación usa el mismo contrato `ReservaEvent`
 con `eventType=RESERVA_CANCELADA` y un `eventId` estable en el snapshot del outbox.
+Los mensajes históricos publicados antes de este cambio conservan su key anterior,
+pero mantienen `idUsuario` en el value.
 
 ## 12. Planificación
 

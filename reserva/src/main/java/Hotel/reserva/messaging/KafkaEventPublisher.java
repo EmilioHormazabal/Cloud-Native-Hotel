@@ -32,23 +32,30 @@ public class KafkaEventPublisher {
     }
 
     public void publicarReservaCreada(Reserva reserva) {
-        publicar(topicReservas, String.valueOf(reserva.getId()), reservaEvento(reserva));
+        publicar(topicReservas, claveUsuario(reserva.getIdUsuario()), reservaEvento(reserva));
     }
 
     public void publicarPago(Reserva reserva) {
-        publicar(topicPagos, String.valueOf(reserva.getId()), pagoEvento(reserva));
+        publicar(topicPagos, claveUsuario(reserva.getIdUsuario()), pagoEvento(reserva));
     }
 
     public void enviarReservaCreada(Reserva reserva) {
-        enviar(topicReservas, String.valueOf(reserva.getId()), reservaEvento(reserva));
+        enviar(topicReservas, claveUsuario(reserva.getIdUsuario()), reservaEvento(reserva));
     }
 
     public void enviarPago(Reserva reserva) {
-        enviar(topicPagos, String.valueOf(reserva.getId()), pagoEvento(reserva));
+        enviar(topicPagos, claveUsuario(reserva.getIdUsuario()), pagoEvento(reserva));
     }
 
     public void enviarReservaCancelada(ReservaEvent evento) {
-        enviar(topicReservas, String.valueOf(evento.reservaId()), evento);
+        enviar(topicReservas, claveUsuario(evento.idUsuario()), evento);
+    }
+
+    private String claveUsuario(Integer idUsuario) {
+        if (idUsuario == null || idUsuario <= 0) {
+            throw new IllegalArgumentException("El evento Kafka requiere un idUsuario valido");
+        }
+        return String.valueOf(idUsuario);
     }
 
     private ReservaEvent reservaEvento(Reserva reserva) {
