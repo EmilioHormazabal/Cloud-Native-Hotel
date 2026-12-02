@@ -26,7 +26,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import Hotel.reserva.exception.ApiError;
 
-import tools.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableWebSecurity
@@ -51,14 +51,14 @@ public class SecurityConfig {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setHeader("WWW-Authenticate", "Bearer");
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            objectMapper.writeValue(response.getOutputStream(), ApiError.builder()
-                    .timestamp(LocalDateTime.now(ZoneId.systemDefault()))
-                    .status(HttpServletResponse.SC_UNAUTHORIZED)
-                    .error("No Autorizado")
-                    .code("AUTH-001")
-                    .message("Falta un token de acceso válido o el token es inválido")
-                    .path(request.getRequestURI())
-                    .build());
+            objectMapper.writeValue(response.getOutputStream(), new ApiError(
+                    LocalDateTime.now(ZoneId.systemDefault()),
+                    HttpServletResponse.SC_UNAUTHORIZED,
+                    "No Autorizado",
+                    "AUTH-001",
+                    "Falta un token de acceso válido o el token es inválido",
+                    null,
+                    request.getRequestURI()));
         };
     }
 

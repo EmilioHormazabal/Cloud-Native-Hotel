@@ -38,14 +38,19 @@ public class ReservaOperacionService {
     private final ServicioClient servicioClient;
     private final OutboxService outbox;
 
-    public Reserva crearSelf(ReservaSelfRequest req, String token) {
+    // NOTA: synchronized mitiga sobrebooking en una sola instancia.
+    // No es distribuido (9 EC2). Fix real: SELECT FOR UPDATE o
+    // restriccion DB. Registrado como deuda en README (post-sprint).
+    @Transactional
+    public synchronized Reserva crearSelf(ReservaSelfRequest req, String token) {
         validarEstadia(req.fechaReserva(), req.fechaTermino());
         UsuarioMe usuario = usuarioClient.obtenerActual(token);
         return crear(req.idServicio(), usuario.id(), req.fechaReserva(), req.fechaTermino(),
                 req.cantidadPersonas(), token, null);
     }
 
-    public Reserva crearAdmin(ReservaCreateRequest req, String idempotencyKey, String token) {
+    @Transactional
+    public synchronized Reserva crearAdmin(ReservaCreateRequest req, String idempotencyKey, String token) {
         validarEstadia(req.fechaReserva(), req.fechaTermino());
         usuarioClient.obtenerPorId(req.idUsuario(), token);
         return crear(req.idServicio(), req.idUsuario(), req.fechaReserva(), req.fechaTermino(),
@@ -53,7 +58,7 @@ public class ReservaOperacionService {
     }
 
     @Transactional
-    public Reserva modificarAdmin(Integer id, ReservaUpdateRequest req, String token) {
+    public synchronized Reserva modificarAdmin(Integer id, ReservaUpdateRequest req, String token) {
         int noches = validarEstadia(req.fechaReserva(), req.fechaTermino());
         Reserva reserva = reservaService.r_recuperar(id);
         ServicioInfo servicio = servicioClient.obtener(req.idServicio(), token);

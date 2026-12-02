@@ -6,15 +6,17 @@ import Hotel.reserva.entity.Reserva;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 public class KafkaEventPublisher {
+
+    private static final Logger log = LoggerFactory.getLogger(KafkaEventPublisher.class);
 
     private static final String EVENTO_RESERVA_CREADA = "RESERVA_CREADA";
     private static final String EVENTO_PAGO_CONFIRMADO = "PAGO_CONFIRMADO";

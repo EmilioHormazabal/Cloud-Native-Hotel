@@ -8,15 +8,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.util.Objects;
 
 @Entity
-@Table(name = "outbox_event", uniqueConstraints = @UniqueConstraint(columnNames = {"reserva_id", "tipo"}))
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
+@Table(name = "outbox_event", uniqueConstraints = @UniqueConstraint(columnNames = { "reserva_id", "tipo" }))
 public class OutboxEvent {
 
     public static final String RESERVA_CREADA = "RESERVA_CREADA";
@@ -54,4 +49,114 @@ public class OutboxEvent {
 
     @Column(columnDefinition = "TEXT")
     private String payload;
+
+    public OutboxEvent() {
+    }
+
+    public OutboxEvent(Long id, Integer reservaId, String tipo, String estado, int intentos,
+            LocalDateTime proximoIntento, LocalDateTime creadoEn, LocalDateTime enviadoEn, String payload) {
+        this.id = id;
+        this.reservaId = reservaId;
+        this.tipo = tipo;
+        this.estado = estado;
+        this.intentos = intentos;
+        this.proximoIntento = proximoIntento;
+        this.creadoEn = creadoEn;
+        this.enviadoEn = enviadoEn;
+        this.payload = payload;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Integer getReservaId() {
+        return reservaId;
+    }
+
+    public void setReservaId(Integer reservaId) {
+        this.reservaId = reservaId;
+    }
+
+    public String getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(String tipo) {
+        this.tipo = tipo;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
+    public int getIntentos() {
+        return intentos;
+    }
+
+    public void setIntentos(int intentos) {
+        this.intentos = intentos;
+    }
+
+    public LocalDateTime getProximoIntento() {
+        return proximoIntento;
+    }
+
+    public void setProximoIntento(LocalDateTime proximoIntento) {
+        this.proximoIntento = proximoIntento;
+    }
+
+    public LocalDateTime getCreadoEn() {
+        return creadoEn;
+    }
+
+    public void setCreadoEn(LocalDateTime creadoEn) {
+        this.creadoEn = creadoEn;
+    }
+
+    public LocalDateTime getEnviadoEn() {
+        return enviadoEn;
+    }
+
+    public void setEnviadoEn(LocalDateTime enviadoEn) {
+        this.enviadoEn = enviadoEn;
+    }
+
+    public String getPayload() {
+        return payload;
+    }
+
+    public void setPayload(String payload) {
+        this.payload = payload;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o)
+            return true;
+        if (!(o instanceof OutboxEvent))
+            return false;
+        OutboxEvent that = (OutboxEvent) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    @Override
+    public String toString() {
+        return "OutboxEvent{id=" + id + ", reservaId=" + reservaId + ", tipo='" + tipo + '\''
+                + ", estado='" + estado + '\'' + ", intentos=" + intentos + ", proximoIntento=" + proximoIntento
+                + ", creadoEn=" + creadoEn + ", enviadoEn=" + enviadoEn + ", payload='" + payload + '\'' + '}';
+    }
 }

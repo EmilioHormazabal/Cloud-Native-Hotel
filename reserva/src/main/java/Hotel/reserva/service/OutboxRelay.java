@@ -12,16 +12,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
-@RequiredArgsConstructor
 public class OutboxRelay {
 
+    private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
     private static final int MAX_INTENTOS = 10;
     private static final long BASE_BACKOFF_SEGUNDOS = 2;
 
@@ -30,6 +29,16 @@ public class OutboxRelay {
     private final ReservaEventPublisher rabbitPublisher;
     private final KafkaEventPublisher kafkaPublisher;
     private final ObjectMapper objectMapper;
+
+    public OutboxRelay(OutboxEventRepository outbox, ReservaRepository reservas,
+            ReservaEventPublisher rabbitPublisher, KafkaEventPublisher kafkaPublisher,
+            ObjectMapper objectMapper) {
+        this.outbox = outbox;
+        this.reservas = reservas;
+        this.rabbitPublisher = rabbitPublisher;
+        this.kafkaPublisher = kafkaPublisher;
+        this.objectMapper = objectMapper;
+    }
 
     @Scheduled(
             fixedDelayString = "${hotel.outbox.fixed-delay-ms:2000}",
