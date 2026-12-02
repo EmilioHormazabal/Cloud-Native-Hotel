@@ -44,8 +44,6 @@ public class UsuarioClient {
         } catch (HttpClientErrorException.NotFound e) {
             throw new BusinessRuleException("RES-011", HttpStatus.BAD_REQUEST,
                     "El usuario indicado no existe", e);
-        } catch (BusinessRuleException e) {
-            throw e;
         } catch (RestClientException e) {
             throw new BusinessRuleException("RES-010", HttpStatus.SERVICE_UNAVAILABLE,
                     "El servicio de usuarios no esta disponible", e);

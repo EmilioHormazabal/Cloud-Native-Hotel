@@ -56,7 +56,7 @@ public class NotificacionListener {
             channel.basicNack(deliveryTag, false, false);
         } catch (Exception e) {
             liberar(clave);
-            if (mensaje.getMessageProperties().isRedelivered()) {
+            if (Boolean.TRUE.equals(mensaje.getMessageProperties().isRedelivered())) {
                 log.error("Reintento agotado, la notificacion se deriva a DLQ: {}", e.getMessage());
                 channel.basicNack(deliveryTag, false, false);
             } else {

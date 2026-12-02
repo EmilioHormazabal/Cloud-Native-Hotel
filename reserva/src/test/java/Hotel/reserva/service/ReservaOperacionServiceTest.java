@@ -27,6 +27,7 @@ import Hotel.reserva.exception.BusinessRuleException;
 import Hotel.reserva.exception.EntidadNoEncontradaException;
 import Hotel.reserva.repository.ReservaRepository;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,8 +39,11 @@ import org.springframework.http.HttpStatus;
 @ExtendWith(MockitoExtension.class)
 class ReservaOperacionServiceTest {
 
-    private static final LocalDate INICIO = LocalDate.of(2026, 12, 1);
-    private static final LocalDate FIN = LocalDate.of(2026, 12, 3);
+    private static final ZoneId ZONA_HOTEL = ZoneId.of("America/Santiago");
+    private static final LocalDate INICIO = LocalDate.now(ZONA_HOTEL).plusDays(1);
+    private static final LocalDate FIN = INICIO.plusDays(2);
+    private static final String INICIO_TEXTO = INICIO.toString();
+    private static final String FIN_TEXTO = FIN.toString();
 
     @Mock
     private ReservaRepository rep;
@@ -63,7 +67,7 @@ class ReservaOperacionServiceTest {
     void crearSelfCalculaUsuarioPrecioYNoches() {
         when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
         when(servicioClient.obtener(1, "token")).thenReturn(habitacion(1, 50000, 3, true));
-        when(rep.findSolapadas(1, "2026-12-01", "2026-12-03", null)).thenReturn(List.of());
+        when(rep.findSolapadas(1, INICIO_TEXTO, FIN_TEXTO, null)).thenReturn(List.of());
         when(reservaService.r_guardar(any(Reserva.class), isNull())).thenAnswer(inv -> inv.getArgument(0));
 
         Reserva reserva = service.crearSelf(new ReservaSelfRequest(1, INICIO, FIN, 2), "token");
@@ -72,8 +76,8 @@ class ReservaOperacionServiceTest {
         assertEquals(1, reserva.getIdServicio());
         assertEquals("Habitacion 1", reserva.getTipoReserva());
         assertEquals(100000, reserva.getValorFinal());
-        assertEquals("2026-12-01", reserva.getFechaReserva());
-        assertEquals("2026-12-03", reserva.getFechaTermino());
+        assertEquals(INICIO_TEXTO, reserva.getFechaReserva());
+        assertEquals(FIN_TEXTO, reserva.getFechaTermino());
         assertEquals(2, reserva.getNoches());
     }
 
@@ -81,7 +85,7 @@ class ReservaOperacionServiceTest {
     void crearAdminValidaUsuarioDelTokenAdmin() {
         when(usuarioClient.obtenerPorId(2, "token")).thenReturn(new UsuarioMe(2));
         when(servicioClient.obtener(1, "token")).thenReturn(habitacion(1, 50000, 3, true));
-        when(rep.findSolapadas(1, "2026-12-01", "2026-12-03", null)).thenReturn(List.of());
+        when(rep.findSolapadas(1, INICIO_TEXTO, FIN_TEXTO, null)).thenReturn(List.of());
         when(reservaService.r_guardar(any(Reserva.class), eq("key"))).thenAnswer(inv -> inv.getArgument(0));
 
         Reserva reserva = service.crearAdmin(new ReservaCreateRequest(2, 1, INICIO, FIN, 2), "key", "token");
@@ -121,7 +125,7 @@ class ReservaOperacionServiceTest {
 
     @Test
     void crearSelfFechaHoyEnChileFunciona() {
-        LocalDate hoy = LocalDate.now(java.time.ZoneId.of("America/Santiago"));
+        LocalDate hoy = LocalDate.now(ZONA_HOTEL);
         when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
         when(servicioClient.obtener(1, "token")).thenReturn(habitacion(1, 50000, 3, true));
         when(rep.findSolapadas(1, hoy.toString(), hoy.plusDays(2).toString(), null)).thenReturn(List.of());
@@ -138,7 +142,7 @@ class ReservaOperacionServiceTest {
     void crearSelfSolapadoDevuelveRes004ConDetalle() {
         when(usuarioClient.obtenerActual("token")).thenReturn(new UsuarioMe(2));
         when(servicioClient.obtener(1, "token")).thenReturn(habitacion(1, 50000, 3, true));
-        when(rep.findSolapadas(1, "2026-12-01", "2026-12-03", null)).thenReturn(List.of(conflicto(5)));
+        when(rep.findSolapadas(1, INICIO_TEXTO, FIN_TEXTO, null)).thenReturn(List.of(conflicto(5)));
 
         BusinessRuleException error = assertThrows(BusinessRuleException.class,
                 () -> service.crearSelf(new ReservaSelfRequest(1, INICIO, FIN, 2), "token"));
@@ -330,7 +334,7 @@ class ReservaOperacionServiceTest {
                 habitacion(1, 50000, 3, true),
                 habitacion(2, 80000, 2, true),
                 new ServicioInfo(3, "Spa", "recreativo", 10000, 1, true)));
-        when(rep.findIdServiciosOcupados("2026-12-01", "2026-12-03")).thenReturn(List.of(1));
+        when(rep.findIdServiciosOcupados(INICIO_TEXTO, FIN_TEXTO)).thenReturn(List.of(1));
 
         List<ServicioInfo> disponibles = service.disponibles(INICIO, FIN, "token");
 
@@ -343,12 +347,12 @@ class ReservaOperacionServiceTest {
         Reserva existente = reserva(5, 2);
         when(reservaService.r_recuperar(5)).thenReturn(existente);
         when(servicioClient.obtener(1, "token")).thenReturn(habitacion(1, 50000, 3, true));
-        when(rep.findSolapadas(1, "2026-12-01", "2026-12-03", 5)).thenReturn(List.of());
+        when(rep.findSolapadas(1, INICIO_TEXTO, FIN_TEXTO, 5)).thenReturn(List.of());
         when(rep.save(any(Reserva.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Reserva modificada = service.modificarAdmin(5, new ReservaUpdateRequest(1, INICIO, FIN, 2), "token");
 
-        verify(rep).findSolapadas(1, "2026-12-01", "2026-12-03", 5);
+        verify(rep).findSolapadas(1, INICIO_TEXTO, FIN_TEXTO, 5);
         assertEquals("Habitacion 1", modificada.getTipoReserva());
         assertEquals(100000, modificada.getValorFinal());
     }
@@ -364,8 +368,8 @@ class ReservaOperacionServiceTest {
 
     private Reserva conflicto(int id) {
         Reserva reserva = reserva(id, 9);
-        reserva.setFechaReserva("2026-12-02");
-        reserva.setFechaTermino("2026-12-04");
+        reserva.setFechaReserva(INICIO_TEXTO);
+        reserva.setFechaTermino(FIN_TEXTO);
         return reserva;
     }
 
@@ -374,8 +378,8 @@ class ReservaOperacionServiceTest {
         reserva.setId(id);
         reserva.setIdUsuario(idUsuario);
         reserva.setIdServicio(1);
-        reserva.setFechaReserva("2026-12-01");
-        reserva.setFechaTermino("2026-12-03");
+        reserva.setFechaReserva(INICIO_TEXTO);
+        reserva.setFechaTermino(FIN_TEXTO);
         reserva.setTipoReserva("Habitacion");
         reserva.setCantidadPersonas(2);
         reserva.setValorFinal(100000);

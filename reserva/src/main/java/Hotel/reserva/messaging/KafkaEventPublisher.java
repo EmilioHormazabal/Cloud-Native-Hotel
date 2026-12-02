@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.producer.RecordMetadata;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
@@ -92,9 +93,7 @@ public class KafkaEventPublisher {
     private void enviar(String topic, String key, Object evento) {
         try {
             var resultado = kafkaTemplate.send(topic, key, evento).get(5, TimeUnit.SECONDS);
-            log.info("Evento Kafka publicado topic={} key={} partition={} offset={}",
-                    topic, key, resultado.getRecordMetadata().partition(),
-                    resultado.getRecordMetadata().offset());
+            registrarEventoPublicado(topic, key, resultado.getRecordMetadata());
         } catch (Exception e) {
             throw new IllegalStateException("No se pudo publicar el evento Kafka en " + topic, e);
         }
@@ -109,14 +108,17 @@ public class KafkaEventPublisher {
                     return;
                 }
                 if (resultado != null) {
-                    log.info("Evento Kafka publicado topic={} key={} partition={} offset={}",
-                            topic, key, resultado.getRecordMetadata().partition(),
-                            resultado.getRecordMetadata().offset());
+                    registrarEventoPublicado(topic, key, resultado.getRecordMetadata());
                 }
             });
         } catch (Exception e) {
             log.error("No se pudo enviar el evento Kafka a {} con key {}: {}", topic, key, e.getMessage());
         }
+    }
+
+    private void registrarEventoPublicado(String topic, String key, RecordMetadata metadata) {
+        log.info("Evento Kafka publicado topic={} key={} partition={} offset={}",
+                topic, key, metadata.partition(), metadata.offset());
     }
 
     private String estadoPago(Reserva reserva) {

@@ -2,6 +2,7 @@ package Hotel.servicio.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import Hotel.servicio.entity.Servicio;
 import Hotel.servicio.repository.ServicioRepository;
@@ -11,6 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -49,5 +52,13 @@ class ServicioMySqlIntegrationTest {
 
         assertNotNull(guardado.getId());
         assertEquals("Suite MySQL", repo.findById(guardado.getId()).orElseThrow().getNombre());
+    }
+
+    @Test
+    @Transactional
+    @Sql(scripts = "/data-mysql.sql")
+    void cargaSeedDeServiciosEnMySql() {
+        assertTrue(repo.findAll().stream().anyMatch(servicio -> "Habitación Estándar".equals(servicio.getNombre())));
+        assertTrue(repo.findAll().stream().anyMatch(servicio -> "Suite VIP".equals(servicio.getNombre())));
     }
 }

@@ -37,8 +37,6 @@ public class ServicioClient {
         } catch (HttpClientErrorException.NotFound e) {
             throw new BusinessRuleException("RES-007", HttpStatus.NOT_FOUND,
                     "El servicio indicado no existe", e);
-        } catch (BusinessRuleException e) {
-            throw e;
         } catch (RestClientException e) {
             throw new BusinessRuleException("RES-010", HttpStatus.SERVICE_UNAVAILABLE,
                     "El servicio de catalogo no esta disponible", e);
