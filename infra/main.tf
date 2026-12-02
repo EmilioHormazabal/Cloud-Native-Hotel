@@ -148,12 +148,12 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# Security Group unico para las 8 EC2. Las reglas van como recursos aparte:
+# Security Group unico para las 9 EC2. Las reglas van como recursos aparte:
 # editarlas no reemplaza el SG ni desasocia las instancias.
 resource "aws_security_group" "ec2" {
   name = "cloudnative-sg-ec2"
   # La description no se cambia: editarla en AWS reemplazaria el SG completo.
-  description = "EP1: 8081-8084 publicos (API Gateway + verificacion), 80 frontend, 22 SSH lab, 3306 interno entre EC2."
+  description = "EP1: 8081-8085 publicos (API Gateway + verificacion), 80 frontend, 22 SSH lab, 3306 interno entre EC2."
   vpc_id      = aws_vpc.this.id
 }
 

@@ -9,21 +9,19 @@ rutas API hacia las IPs privadas de los microservicios.
 > **Estado:** EP1, EP2 y EP3 implementados. La evaluación final incluye RabbitMQ,
 > Kafka, administración de mensajería, pruebas automatizadas y manejo de fallos.
 >
-> **Entrega EV3:** 16-nov-2026 12:00 UTC-3.
-> **Presentación:** 16-nov-2026 14:40 UTC-3.
+> **Entrega EFT:** 7-dic-2026 16:00 UTC-3.
+> **Presentación (video grupal):** 7-dic-2026 16:00 UTC-3 (URL en AVA).
 >
-> **Actualización:** 16-nov-2026.
+> **Actualización:** 2-dic-2026.
 >
 > **Frontend:** React 19 fue autorizado por el docente para EV1, EV2 y EV3. La
 > referencia académica menciona Angular, pero el docente aprobó React.
 
 ## 1. Alcance
 
-- **Alcance:** ADMIN crea la reserva y confirma el pago, CLIENTE consulta sus
-  reservas, el dashboard y los servicios. El autoservicio del Cliente no forma
-  parte del alcance actual.
-- La UI no tiene formulario de creación de reserva ni de pago. Esas operaciones
-  se ejecutan por API con un token `ADMIN` y luego se reflejan en la UI.
+- **Alcance:** ADMIN crea y modifica reservas, CLIENTE tiene autoservicio completo
+  (crear, pagar, cancelar) y consulta sus reservas, el dashboard y los servicios.
+- La UI incluye formulario de reserva y pago en `/reservar` y "Mis Reservas".
 - El frontend consume datos reales del API Gateway y del BFF, no usa datos simulados (mocks).
 - La mensajería se demuestra con RabbitMQ, Kafka, sus UIs y los endpoints de
   administración de `broker-admin`.
@@ -301,8 +299,9 @@ La UI completa necesita un proxy para las rutas `/api/v1/*`:
 - `/api/v1/broker-admin/*`, para el panel de mensajería.
 - `/api/v1/usuario/*`, para la sesión.
 
-No existe una llamada directa del frontend a `/api/v1/reserva`, las reservas se
-leen a través del BFF. El BFF local solo expone `/api/v1/bff/dashboard` y
+El frontend consume `/api/v1/reserva/self`, `/disponibles`, `/{id}/eventos`,
+`/{id}/self` y `/{id}/pago/self` directamente. Las reservas se leen a través del
+BFF (`/api/v1/bff/dashboard`). El BFF local solo expone `/api/v1/bff/dashboard` y
 `/api/v1/bff/admin/resumen`. El modo local completo de la sección 4.7 incluye el
 proxy necesario, el arranque manual de Vite no lo incluye.
 
@@ -569,10 +568,9 @@ privados o detrás de VPN, SSO y TLS. En modo local se usan `5173`,
   `/v3/api-docs/**` y `/swagger-ui/**`, el puerto `8085` es público en el
   laboratorio.
 - Kafka UI no tiene autenticación.
-- Las lecturas `GET /api/v1/reserva/list`, `/get/{id}` y `/usuario/{idUsuario}`
-  están disponibles para cualquier usuario autenticado y no comprueban que la
-  reserva pertenezca al solicitante. No usar ese contrato en producción sin
-  agregar autorización por propietario.
+- Las lecturas `GET /api/v1/reserva/get/{id}`, `/{id}/eventos` y
+  `/usuario/{idUsuario}` validan ownership: un CLIENTE solo accede a sus propias
+  reservas; `GET /api/v1/reserva/list` es solo ADMIN.
 - La creación de reserva acepta una cabecera opcional `Idempotency-Key`, sin esa
   cabecera cada POST crea una reserva nueva.
 
@@ -752,16 +750,15 @@ mvn test
 
 Resultados de referencia:
 
-- Backend: **228 tests**, 0 fallos, 1 omitido (`KafkaAdminServiceTest`).
-- Frontend: **65 tests**, 0 fallos.
-- Playwright local: **17 tests**, 0 fallos.
-- Playwright en CI: **9 tests**, las 8 pruebas `@visual` se excluyen con
+- Backend: **276 tests**, 0 fallos, 3 omitidos (`disabledWithoutDocker`/`assumeTrue`).
+- Frontend: **97 tests**, 0 fallos.
+- Playwright local: **18 tests**, 0 fallos.
+- Playwright en CI: **10 tests**, las 8 pruebas `@visual` se excluyen con
   `test:e2e:ci`.
-- Cobertura backend: 81.46% líneas, 81.12% ramas.
-- Cobertura frontend: 88.99% líneas, 80.45% ramas.
-- Carga GET 5 VUs: 273/273 OK, p95 637 ms.
-- Matriz de errores actual: 401, 400, 404, 403, 502 y 504. El 503 aparece en
-  resultados históricos, no en la matriz vigente.
+- Cobertura backend: 81.89% líneas, 76.21% ramas.
+- Cobertura frontend: 88.6% líneas, 80.85% ramas.
+- Carga GET 5 VUs: 273/273 OK, p95 637 ms (histórico, no reproducible).
+- Matriz de errores actual: 401, 400, 404, 403, 502 y 504 (histórico).
 
 ```powershell
 cd Frontend
@@ -780,7 +777,7 @@ Requisitos y alcance de las pruebas:
   (`npx playwright install chromium`).
 - Las pruebas de integración de Rabbit esperan un broker en
   `localhost:5680` con usuario `hotel`, si no está disponible, se omiten.
-- CI no levanta Rabbit ni Kafka. Los 228 tests y la cobertura son resultados
+- CI no levanta Rabbit ni Kafka. Los 276 tests y la cobertura son resultados
   locales, CI ejecuta tests unitarios, frontend, E2E no visual y Terraform.
 - Los resultados de carga y de matriz de errores son locales y no se reproducen
   desde un clon limpio sin las herramientas internas de carga.
