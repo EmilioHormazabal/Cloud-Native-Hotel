@@ -10,7 +10,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
     database-platform: org.hibernate.dialect.MySQLDialect
 
@@ -21,6 +21,16 @@ spring:
         jwt:
           issuer-uri: https://login.microsoftonline.com/${AZURE_TENANT_ID:e34a6311-e69d-4a97-bedf-2ad7cc5455a0}/v2.0
           audiences: ${AZURE_AUDIENCE:46cda96c-1ab7-42af-a838-5ad46de31226}
+
+  # Actuator - Health check
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: health
+    endpoint:
+      health:
+        show-details: always
 
   # Conexion a RabbitMQ (en la nube se sobreescribe por variables de entorno)
   rabbitmq:
@@ -51,6 +61,9 @@ spring:
 
 server:
   port: ${SERVER_PORT:8085}
+  shutdown: graceful
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 
 # Nombres centralizados de la mensajeria: en el codigo solo se referencian estas llaves
 hotel:
