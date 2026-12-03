@@ -14,7 +14,6 @@ import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -33,12 +32,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/reserva")
-@RequiredArgsConstructor
 public class ReservaController {
 
     private final ReservaService ser;
     private final ReservaOperacionService ops;
     private final OutboxService outbox;
+
+    public ReservaController(ReservaService ser, ReservaOperacionService ops, OutboxService outbox) {
+        this.ser = ser;
+        this.ops = ops;
+        this.outbox = outbox;
+    }
 
     @PostMapping("/post")
     @PreAuthorize("hasRole('ADMIN')")

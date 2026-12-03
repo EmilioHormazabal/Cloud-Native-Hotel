@@ -16,13 +16,11 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class ReservaService {
 
     private final ReservaRepository rep;
@@ -30,6 +28,12 @@ public class ReservaService {
     private final IdempotencyRecordRepository idempotency;
 
     private final OutboxService outbox;
+
+    public ReservaService(ReservaRepository rep, IdempotencyRecordRepository idempotency, OutboxService outbox) {
+        this.rep = rep;
+        this.idempotency = idempotency;
+        this.outbox = outbox;
+    }
 
     public Reserva r_guardar(Reserva req){
         return r_guardar(req, null);

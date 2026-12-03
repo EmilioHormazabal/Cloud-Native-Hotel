@@ -15,17 +15,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
-@RequiredArgsConstructor
 public class OutboxService {
 
     private static final int VERSION_EVENTO = 1;
 
     private final OutboxEventRepository repo;
     private final ObjectMapper objectMapper;
+
+    public OutboxService(OutboxEventRepository repo, ObjectMapper objectMapper) {
+        this.repo = repo;
+        this.objectMapper = objectMapper;
+    }
 
     public void registrarReserva(Integer reservaId) {
         repo.save(nuevo(reservaId, OutboxEvent.RESERVA_CREADA, null));

@@ -20,13 +20,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class ReservaOperacionService {
 
     public static final int MAX_NOCHES = 30;
@@ -38,9 +36,18 @@ public class ReservaOperacionService {
     private final ServicioClient servicioClient;
     private final OutboxService outbox;
 
+    public ReservaOperacionService(ReservaRepository rep, ReservaService reservaService,
+            UsuarioClient usuarioClient, ServicioClient servicioClient, OutboxService outbox) {
+        this.rep = rep;
+        this.reservaService = reservaService;
+        this.usuarioClient = usuarioClient;
+        this.servicioClient = servicioClient;
+        this.outbox = outbox;
+    }
+
     // NOTA: synchronized mitiga sobrebooking en una sola instancia.
     // No es distribuido (9 EC2). Fix real: SELECT FOR UPDATE o
-    // restriccion DB. Registrado como deuda en README (post-sprint).
+    // restriccion DB. Limitacion conocida del alcance actual.
     @Transactional
     public synchronized Reserva crearSelf(ReservaSelfRequest req, String token) {
         validarEstadia(req.fechaReserva(), req.fechaTermino());
