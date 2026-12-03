@@ -43,6 +43,19 @@ function renderReservar() {
   )
 }
 
+async function buscarHabitacion(user) {
+  fireEvent.change(screen.getByLabelText('Entrada'), { target: { value: '2026-12-15' } })
+  fireEvent.change(screen.getByLabelText('Salida'), { target: { value: '2026-12-17' } })
+  await user.click(screen.getByRole('button', { name: 'Buscar habitaciones' }))
+  await screen.findByRole('heading', { name: 'Suite Alba' })
+}
+
+async function crearReservaPendiente(user) {
+  await buscarHabitacion(user)
+  await user.click(screen.getByRole('button', { name: 'Reservar' }))
+  await screen.findByRole('heading', { name: 'Reserva creada' })
+}
+
 describe('Reservar', () => {
   beforeEach(() => {
     listarDisponibles.mockResolvedValue([
@@ -90,12 +103,7 @@ describe('Reservar', () => {
     pagarReservaSelf.mockImplementation(() => new Promise((resolve) => { resolverPago = resolve }))
     const user = userEvent.setup()
     renderReservar()
-    fireEvent.change(screen.getByLabelText('Entrada'), { target: { value: '2026-12-15' } })
-    fireEvent.change(screen.getByLabelText('Salida'), { target: { value: '2026-12-17' } })
-    await user.click(screen.getByRole('button', { name: 'Buscar habitaciones' }))
-    await screen.findByRole('heading', { name: 'Suite Alba' })
-    await user.click(screen.getByRole('button', { name: 'Reservar' }))
-    await screen.findByRole('heading', { name: 'Reserva creada' })
+    await crearReservaPendiente(user)
 
     await user.click(screen.getByRole('button', { name: 'Pagar ahora' }))
     expect(await screen.findByRole('button', { name: 'Pagando...' })).toBeDisabled()
@@ -110,12 +118,7 @@ describe('Reservar', () => {
     cancelarReservaSelf.mockImplementation(() => new Promise((resolve) => { resolverCancelar = resolve }))
     const user = userEvent.setup()
     renderReservar()
-    fireEvent.change(screen.getByLabelText('Entrada'), { target: { value: '2026-12-15' } })
-    fireEvent.change(screen.getByLabelText('Salida'), { target: { value: '2026-12-17' } })
-    await user.click(screen.getByRole('button', { name: 'Buscar habitaciones' }))
-    await screen.findByRole('heading', { name: 'Suite Alba' })
-    await user.click(screen.getByRole('button', { name: 'Reservar' }))
-    await screen.findByRole('heading', { name: 'Reserva creada' })
+    await crearReservaPendiente(user)
 
     await user.click(screen.getByRole('button', { name: 'Cancelar reserva' }))
     expect(await screen.findByRole('button', { name: 'Cancelando...' })).toBeDisabled()
@@ -141,10 +144,7 @@ describe('Reservar', () => {
     crearReservaSelf.mockRejectedValue({ response: { data: { message: 'La habitacion ya esta reservada' } } })
     const user = userEvent.setup()
     renderReservar()
-    fireEvent.change(screen.getByLabelText('Entrada'), { target: { value: '2026-12-15' } })
-    fireEvent.change(screen.getByLabelText('Salida'), { target: { value: '2026-12-17' } })
-    await user.click(screen.getByRole('button', { name: 'Buscar habitaciones' }))
-    await screen.findByRole('heading', { name: 'Suite Alba' })
+    await buscarHabitacion(user)
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
     expect(await screen.findByText(/La habitacion ya esta reservada/)).toBeInTheDocument()
@@ -153,10 +153,7 @@ describe('Reservar', () => {
   it('no muestra cancelar en el formulario de busqueda', async () => {
     const user = userEvent.setup()
     renderReservar()
-    fireEvent.change(screen.getByLabelText('Entrada'), { target: { value: '2026-12-15' } })
-    fireEvent.change(screen.getByLabelText('Salida'), { target: { value: '2026-12-17' } })
-    await user.click(screen.getByRole('button', { name: 'Buscar habitaciones' }))
-    await screen.findByRole('heading', { name: 'Suite Alba' })
+    await buscarHabitacion(user)
 
     expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Volver a servicios' })).toBeInTheDocument()
@@ -165,12 +162,7 @@ describe('Reservar', () => {
   it('cancela la reserva pendiente desde el exito', async () => {
     const user = userEvent.setup()
     renderReservar()
-    fireEvent.change(screen.getByLabelText('Entrada'), { target: { value: '2026-12-15' } })
-    fireEvent.change(screen.getByLabelText('Salida'), { target: { value: '2026-12-17' } })
-    await user.click(screen.getByRole('button', { name: 'Buscar habitaciones' }))
-    await screen.findByRole('heading', { name: 'Suite Alba' })
-    await user.click(screen.getByRole('button', { name: 'Reservar' }))
-    await screen.findByRole('heading', { name: 'Reserva creada' })
+    await crearReservaPendiente(user)
 
     await user.click(screen.getByRole('button', { name: 'Cancelar reserva' }))
     expect(await screen.findByRole('heading', { name: 'Reserva cancelada' })).toBeInTheDocument()
@@ -181,12 +173,7 @@ describe('Reservar', () => {
     cancelarReservaSelf.mockRejectedValue({ response: { data: { message: 'La reserva ya esta pagada' } } })
     const user = userEvent.setup()
     renderReservar()
-    fireEvent.change(screen.getByLabelText('Entrada'), { target: { value: '2026-12-15' } })
-    fireEvent.change(screen.getByLabelText('Salida'), { target: { value: '2026-12-17' } })
-    await user.click(screen.getByRole('button', { name: 'Buscar habitaciones' }))
-    await screen.findByRole('heading', { name: 'Suite Alba' })
-    await user.click(screen.getByRole('button', { name: 'Reservar' }))
-    await screen.findByRole('heading', { name: 'Reserva creada' })
+    await crearReservaPendiente(user)
 
     await user.click(screen.getByRole('button', { name: 'Cancelar reserva' }))
     expect(await screen.findByText(/La reserva ya esta pagada/)).toBeInTheDocument()
@@ -195,12 +182,7 @@ describe('Reservar', () => {
   it('permite reservar otra desde el exito', async () => {
     const user = userEvent.setup()
     renderReservar()
-    fireEvent.change(screen.getByLabelText('Entrada'), { target: { value: '2026-12-15' } })
-    fireEvent.change(screen.getByLabelText('Salida'), { target: { value: '2026-12-17' } })
-    await user.click(screen.getByRole('button', { name: 'Buscar habitaciones' }))
-    await screen.findByRole('heading', { name: 'Suite Alba' })
-    await user.click(screen.getByRole('button', { name: 'Reservar' }))
-    await screen.findByRole('heading', { name: 'Reserva creada' })
+    await crearReservaPendiente(user)
 
     await user.click(screen.getByRole('button', { name: 'Reservar otra' }))
     expect(screen.getByRole('heading', { name: 'Reserva tu estadia' })).toBeInTheDocument()
