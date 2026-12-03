@@ -22,16 +22,6 @@ spring:
           issuer-uri: https://login.microsoftonline.com/${AZURE_TENANT_ID:e34a6311-e69d-4a97-bedf-2ad7cc5455a0}/v2.0
           audiences: ${AZURE_AUDIENCE:46cda96c-1ab7-42af-a838-5ad46de31226}
 
-  # Actuator - Health check
-  management:
-    endpoints:
-      web:
-        exposure:
-          include: health
-    endpoint:
-      health:
-        show-details: always
-
   # Conexion a RabbitMQ (en la nube se sobreescribe por variables de entorno)
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
@@ -58,6 +48,16 @@ spring:
       properties:
         enable.idempotence: true
         max.block.ms: 5000
+
+# Actuator - Health check
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
 
 server:
   port: ${SERVER_PORT:8085}
