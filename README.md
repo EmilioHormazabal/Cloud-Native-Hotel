@@ -760,7 +760,7 @@ Resultados de referencia:
 - Playwright en CI: **10 tests**, las 8 pruebas `@visual` se excluyen con
   `test:e2e:ci`.
 - Cobertura backend (JaCoCo local, 5 módulos): **74.70% líneas**, **65.23% ramas**.
-- Cobertura frontend: 88.6% líneas, 80.85% ramas.
+- Cobertura frontend: 89.17% líneas, 81.11% ramas.
 - Carga GET 5 VUs: 273/273 OK, p95 637 ms (histórico, no reproducible).
 - Matriz de errores actual: 401, 400, 404, 403, 502 y 504 (histórico).
 
