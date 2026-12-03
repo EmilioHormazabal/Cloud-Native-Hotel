@@ -166,13 +166,20 @@ public class ReservaOperacionService {
     private Reserva crear(Integer idServicio, Integer idUsuario, LocalDate inicio, LocalDate fin,
             Integer cantidadPersonas, String token, String idempotencyKey) {
         int noches = validarEstadia(inicio, fin);
-        ServicioInfo servicio = servicioClient.obtener(idServicio, token);
-        validarServicio(servicio, cantidadPersonas);
-        Reserva borrador = construir(idUsuario, servicio, inicio, fin, cantidadPersonas, noches);
+        Reserva borrador = new Reserva();
+        borrador.setIdUsuario(idUsuario);
+        borrador.setIdServicio(idServicio);
+        borrador.setFechaReserva(inicio.toString());
+        borrador.setFechaTermino(fin.toString());
+        borrador.setCantidadPersonas(cantidadPersonas);
         Reserva previa = reservaService.r_buscarIdempotente(idempotencyKey, borrador);
         if (previa != null) {
             return previa;
         }
+        ServicioInfo servicio = servicioClient.obtener(idServicio, token);
+        validarServicio(servicio, cantidadPersonas);
+        borrador.setTipoReserva(servicio.nombre());
+        borrador.setValorFinal(valorFinal(servicio, noches));
         validarSolapamiento(idServicio, inicio, fin, null);
         return reservaService.r_guardar(borrador, idempotencyKey);
     }
@@ -221,19 +228,6 @@ public class ReservaOperacionService {
                     "La habitacion ya esta reservada del " + conflicto.getFechaReserva()
                             + " al " + conflicto.getFechaTermino() + " (reserva #" + conflicto.getId() + ")");
         }
-    }
-
-    private Reserva construir(Integer idUsuario, ServicioInfo servicio, LocalDate inicio, LocalDate fin,
-            Integer cantidadPersonas, int noches) {
-        Reserva reserva = new Reserva();
-        reserva.setIdUsuario(idUsuario);
-        reserva.setIdServicio(servicio.id());
-        reserva.setFechaReserva(inicio.toString());
-        reserva.setFechaTermino(fin.toString());
-        reserva.setTipoReserva(servicio.nombre());
-        reserva.setCantidadPersonas(cantidadPersonas);
-        reserva.setValorFinal(valorFinal(servicio, noches));
-        return reserva;
     }
 
     private Integer valorFinal(ServicioInfo servicio, int noches) {

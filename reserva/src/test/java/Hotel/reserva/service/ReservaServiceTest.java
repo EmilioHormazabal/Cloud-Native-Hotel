@@ -99,6 +99,26 @@ class ReservaServiceTest {
     }
 
     @Test
+    void mismaKeyIgnoraTipoYValorDerivadosDelCatalogo() {
+        Reserva guardada = req();
+        guardada.setId(10);
+        when(rep.save(any(Reserva.class))).thenReturn(guardada);
+
+        service.r_guardar(req(), "key-4");
+        ArgumentCaptor<IdempotencyRecord> captor = ArgumentCaptor.forClass(IdempotencyRecord.class);
+        verify(idempotency).save(captor.capture());
+        when(idempotency.findById("key-4")).thenReturn(Optional.of(captor.getValue()));
+        when(rep.findById(10)).thenReturn(Optional.of(guardada));
+
+        Reserva reintento = req();
+        reintento.setTipoReserva("otra-habitacion");
+        reintento.setValorFinal(999999);
+
+        assertSame(guardada, service.r_guardar(reintento, "key-4"));
+        verify(rep, times(1)).save(any(Reserva.class));
+    }
+
+    @Test
     void cancelarRegistraEventoYBorraLaReserva() {
         Reserva reserva = req();
         reserva.setId(7);

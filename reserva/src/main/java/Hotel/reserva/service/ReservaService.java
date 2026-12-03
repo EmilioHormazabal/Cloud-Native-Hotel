@@ -82,9 +82,7 @@ public class ReservaService {
                 Objects.toString(req.getIdServicio(), ""),
                 Objects.toString(req.getFechaReserva(), ""),
                 Objects.toString(req.getFechaTermino(), ""),
-                Objects.toString(req.getTipoReserva(), ""),
-                Objects.toString(req.getCantidadPersonas(), ""),
-                Objects.toString(req.getValorFinal(), ""));
+                Objects.toString(req.getCantidadPersonas(), ""));
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
                     .digest(canonical.getBytes(StandardCharsets.UTF_8));

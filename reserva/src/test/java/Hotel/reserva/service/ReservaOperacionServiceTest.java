@@ -1,6 +1,7 @@
 package Hotel.reserva.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,6 +34,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -110,15 +112,19 @@ class ReservaOperacionServiceTest {
     }
 
     @Test
-    void crearAdminConIdempotencyKeyRepetidaDevuelveLaOriginalSinValidarSolapamiento() {
+    void crearAdminConIdempotencyKeyRepetidaDevuelveLaOriginalSinConsultarCatalogo() {
         Reserva previa = reserva(7, 2);
         when(usuarioClient.obtenerPorId(2, "token")).thenReturn(new UsuarioMe(2));
-        when(servicioClient.obtener(1, "token")).thenReturn(habitacion(1, 50000, 3, true));
         when(reservaService.r_buscarIdempotente(eq("key"), any(Reserva.class))).thenReturn(previa);
 
         Reserva reserva = service.crearAdmin(new ReservaCreateRequest(2, 1, INICIO, FIN, 2), "key", "token");
 
         assertSame(previa, reserva);
+        ArgumentCaptor<Reserva> captor = ArgumentCaptor.forClass(Reserva.class);
+        verify(reservaService).r_buscarIdempotente(eq("key"), captor.capture());
+        assertNull(captor.getValue().getTipoReserva());
+        assertNull(captor.getValue().getValorFinal());
+        verify(servicioClient, never()).obtener(any(), anyString());
         verify(rep, never()).findSolapadas(any(), anyString(), anyString(), any());
         verify(reservaService, never()).r_guardar(any(Reserva.class), anyString());
     }
