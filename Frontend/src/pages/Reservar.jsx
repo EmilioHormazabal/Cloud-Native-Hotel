@@ -269,6 +269,7 @@ function ResultadoReserva({
 }) {
     const navegar = useNavigate()
     const confirmada = reserva.estadoPago === 'CONFIRMADO'
+    const claveEventos = `${reserva.id}-${cancelada ? 'CANCELADA' : reserva.estadoPago}`
 
     if (cancelada) {
         return (
@@ -287,7 +288,7 @@ function ResultadoReserva({
                         <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/servicios')}>Volver a servicios</button>
                     </div>
                 </article>
-                <EventosReserva reservaId={reserva.id} />
+                <EventosReserva key={claveEventos} reservaId={reserva.id} />
             </section>
         )
     }
@@ -320,10 +321,10 @@ function ResultadoReserva({
                                 {METODOS.map((metodo) => <option key={metodo} value={metodo}>{metodo}</option>)}
                             </select>
                         </div>
-                        <button className="gh-btn gh-btn-primary" onClick={pagar} disabled={pagando}>
+                        <button className="gh-btn gh-btn-primary" onClick={pagar} disabled={pagando || cancelando}>
                             {pagando ? 'Pagando...' : 'Pagar ahora'}
                         </button>
-                        <button className="gh-btn gh-btn-secondary" onClick={cancelar} disabled={cancelando}>
+                        <button className="gh-btn gh-btn-secondary" onClick={cancelar} disabled={cancelando || pagando}>
                             {cancelando ? 'Cancelando...' : 'Cancelar reserva'}
                         </button>
                     </div>
@@ -336,7 +337,7 @@ function ResultadoReserva({
                     <button className="gh-btn gh-btn-secondary" onClick={() => navegar('/servicios')}>Volver a servicios</button>
                 </div>
             </article>
-            <EventosReserva reservaId={reserva.id} />
+            <EventosReserva key={claveEventos} reservaId={reserva.id} />
         </section>
     )
 }
