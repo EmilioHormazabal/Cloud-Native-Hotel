@@ -87,9 +87,9 @@
               "raw": "{\n  \"idServicio\": {{idServicio}},\n  \"fechaReserva\": \"{{fechaReserva}}\",\n  \"fechaTermino\": \"{{fechaTermino}}\",\n  \"cantidadPersonas\": {{cantidadPersonas}}\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/v1/reserva/post",
+              "raw": "{{base_url}}/api/v1/reserva/self",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "reserva", "post"]
+              "path": ["api", "v1", "reserva", "self"]
             }
           }
         },
