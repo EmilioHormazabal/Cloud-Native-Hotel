@@ -74,22 +74,22 @@ flowchart LR
     S[servicio]
 
     subgraph MENSAJERIA [Mensajería]
-        MQ[(RabbitMQ<br/>3 nodos quórum)]
-        K[(Kafka<br/>3 brokers)]
+        MQ[(RabbitMQ<br/>3 nodos quórum<br/>3 colas + 3 DLQ)]
+        K[(Kafka<br/>3 brokers<br/>reservas · pagos · DLT)]
         BA[broker-admin<br/>consumidores + admin]
     end
 
     DB[(MySQL 8)]
 
-    US --> DB
-    R --> DB
-    S --> DB
-    BA -.->|"evento_procesado"| DB
+    US -->|"h_usuario"| DB
+    R -->|"h_reserva"| DB
+    S -->|"h_servicio"| DB
+    BA -.->|"evento_procesado<br/>(h_broker_admin)"| DB
 
-    R -->|"reserva.creada"| MQ
-    R -->|"reservas + pagos"| K
-    S -->|"servicio.actualizado"| MQ
-    MQ -->|"3 colas + DLQ"| BA
+    R -->|"outbox: reserva.creada"| MQ
+    R -->|"outbox: reservas (creada/cancelada)<br/>+ pagos"| K
+    S -->|"servicio.actualizado<br/>(sin outbox)"| MQ
+    MQ -->|"3 colas"| BA
     K -->|"analytics + audit"| BA
 ```
 
