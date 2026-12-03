@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class ReservaOperacionService {
@@ -35,49 +35,54 @@ public class ReservaOperacionService {
     private final UsuarioClient usuarioClient;
     private final ServicioClient servicioClient;
     private final OutboxService outbox;
+    private final TransactionTemplate transactionTemplate;
 
     public ReservaOperacionService(ReservaRepository rep, ReservaService reservaService,
-            UsuarioClient usuarioClient, ServicioClient servicioClient, OutboxService outbox) {
+            UsuarioClient usuarioClient, ServicioClient servicioClient, OutboxService outbox,
+            TransactionTemplate transactionTemplate) {
         this.rep = rep;
         this.reservaService = reservaService;
         this.usuarioClient = usuarioClient;
         this.servicioClient = servicioClient;
         this.outbox = outbox;
+        this.transactionTemplate = transactionTemplate;
     }
 
-    // NOTA: synchronized mitiga sobrebooking en una sola instancia.
-    // No es distribuido (9 EC2). Fix real: SELECT FOR UPDATE o
-    // restriccion DB. Limitacion conocida del alcance actual.
-    @Transactional
+    // synchronized + TransactionTemplate mantiene el lock hasta el commit.
+    // Sigue sin ser distribuido: la limitacion de una sola instancia se mantiene.
     public synchronized Reserva crearSelf(ReservaSelfRequest req, String token) {
-        validarEstadia(req.fechaReserva(), req.fechaTermino());
-        UsuarioMe usuario = usuarioClient.obtenerActual(token);
-        return crear(req.idServicio(), usuario.id(), req.fechaReserva(), req.fechaTermino(),
-                req.cantidadPersonas(), token, null);
+        return transactionTemplate.execute(status -> {
+            validarEstadia(req.fechaReserva(), req.fechaTermino());
+            UsuarioMe usuario = usuarioClient.obtenerActual(token);
+            return crear(req.idServicio(), usuario.id(), req.fechaReserva(), req.fechaTermino(),
+                    req.cantidadPersonas(), token, null);
+        });
     }
 
-    @Transactional
     public synchronized Reserva crearAdmin(ReservaCreateRequest req, String idempotencyKey, String token) {
-        validarEstadia(req.fechaReserva(), req.fechaTermino());
-        usuarioClient.obtenerPorId(req.idUsuario(), token);
-        return crear(req.idServicio(), req.idUsuario(), req.fechaReserva(), req.fechaTermino(),
-                req.cantidadPersonas(), token, idempotencyKey);
+        return transactionTemplate.execute(status -> {
+            validarEstadia(req.fechaReserva(), req.fechaTermino());
+            usuarioClient.obtenerPorId(req.idUsuario(), token);
+            return crear(req.idServicio(), req.idUsuario(), req.fechaReserva(), req.fechaTermino(),
+                    req.cantidadPersonas(), token, idempotencyKey);
+        });
     }
 
-    @Transactional
     public synchronized Reserva modificarAdmin(Integer id, ReservaUpdateRequest req, String token) {
-        int noches = validarEstadia(req.fechaReserva(), req.fechaTermino());
-        Reserva reserva = reservaService.r_recuperar(id);
-        ServicioInfo servicio = servicioClient.obtener(req.idServicio(), token);
-        validarServicio(servicio, req.cantidadPersonas());
-        validarSolapamiento(req.idServicio(), req.fechaReserva(), req.fechaTermino(), id);
-        reserva.setIdServicio(req.idServicio());
-        reserva.setFechaReserva(req.fechaReserva().toString());
-        reserva.setFechaTermino(req.fechaTermino().toString());
-        reserva.setTipoReserva(servicio.nombre());
-        reserva.setCantidadPersonas(req.cantidadPersonas());
-        reserva.setValorFinal(valorFinal(servicio, noches));
-        return rep.save(reserva);
+        return transactionTemplate.execute(status -> {
+            int noches = validarEstadia(req.fechaReserva(), req.fechaTermino());
+            Reserva reserva = reservaService.r_recuperar(id);
+            ServicioInfo servicio = servicioClient.obtener(req.idServicio(), token);
+            validarServicio(servicio, req.cantidadPersonas());
+            validarSolapamiento(req.idServicio(), req.fechaReserva(), req.fechaTermino(), id);
+            reserva.setIdServicio(req.idServicio());
+            reserva.setFechaReserva(req.fechaReserva().toString());
+            reserva.setFechaTermino(req.fechaTermino().toString());
+            reserva.setTipoReserva(servicio.nombre());
+            reserva.setCantidadPersonas(req.cantidadPersonas());
+            reserva.setValorFinal(valorFinal(servicio, noches));
+            return rep.save(reserva);
+        });
     }
 
     public Reserva pagarSelf(Integer id, PagoRequest req, String token) {
@@ -163,9 +168,13 @@ public class ReservaOperacionService {
         int noches = validarEstadia(inicio, fin);
         ServicioInfo servicio = servicioClient.obtener(idServicio, token);
         validarServicio(servicio, cantidadPersonas);
+        Reserva borrador = construir(idUsuario, servicio, inicio, fin, cantidadPersonas, noches);
+        Reserva previa = reservaService.r_buscarIdempotente(idempotencyKey, borrador);
+        if (previa != null) {
+            return previa;
+        }
         validarSolapamiento(idServicio, inicio, fin, null);
-        return reservaService.r_guardar(construir(idUsuario, servicio, inicio, fin, cantidadPersonas, noches),
-                idempotencyKey);
+        return reservaService.r_guardar(borrador, idempotencyKey);
     }
 
     private void validarServicio(ServicioInfo servicio, Integer cantidadPersonas) {

@@ -102,10 +102,11 @@ class ReservaServiceTest {
     void cancelarRegistraEventoYBorraLaReserva() {
         Reserva reserva = req();
         reserva.setId(7);
-        when(rep.findById(7)).thenReturn(Optional.of(reserva));
+        when(rep.findByIdForUpdate(7)).thenReturn(Optional.of(reserva));
 
         assertTrue(service.r_cancelar(7));
 
+        verify(rep).findByIdForUpdate(7);
         verify(outbox).registrarCancelacion(reserva);
         verify(rep).delete(reserva);
     }
@@ -115,7 +116,7 @@ class ReservaServiceTest {
         Reserva reserva = req();
         reserva.setId(7);
         reserva.setEstadoPago(Reserva.ESTADO_PAGO_CONFIRMADO);
-        when(rep.findById(7)).thenReturn(Optional.of(reserva));
+        when(rep.findByIdForUpdate(7)).thenReturn(Optional.of(reserva));
 
         BusinessRuleException error = assertThrows(BusinessRuleException.class,
                 () -> service.r_cancelar(7));
@@ -123,6 +124,18 @@ class ReservaServiceTest {
         assertEquals("RES-013", error.getCode());
         verify(outbox, never()).registrarCancelacion(any());
         verify(rep, never()).delete(any());
+    }
+
+    @Test
+    void eliminarUsaBloqueoPesimistaYBorraLaReserva() {
+        Reserva reserva = req();
+        reserva.setId(7);
+        when(rep.findByIdForUpdate(7)).thenReturn(Optional.of(reserva));
+
+        assertTrue(service.r_eliminar(7));
+
+        verify(rep, never()).existsById(7);
+        verify(rep).delete(reserva);
     }
 
     private Reserva req() {

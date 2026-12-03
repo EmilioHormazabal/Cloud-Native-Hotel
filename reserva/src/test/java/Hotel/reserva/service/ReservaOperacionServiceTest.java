@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -29,12 +30,16 @@ import Hotel.reserva.repository.ReservaRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(MockitoExtension.class)
 class ReservaOperacionServiceTest {
@@ -60,8 +65,17 @@ class ReservaOperacionServiceTest {
     @Mock
     private OutboxService outbox;
 
+    @Mock
+    private TransactionTemplate transactionTemplate;
+
     @InjectMocks
     private ReservaOperacionService service;
+
+    @BeforeEach
+    void ejecutarCallbacksTransaccionales() {
+        lenient().when(transactionTemplate.execute(any())).thenAnswer(inv ->
+                ((TransactionCallback<?>) inv.getArgument(0)).doInTransaction(new SimpleTransactionStatus()));
+    }
 
     @Test
     void crearSelfCalculaUsuarioPrecioYNoches() {
@@ -93,6 +107,20 @@ class ReservaOperacionServiceTest {
         assertEquals(2, reserva.getIdUsuario());
         assertEquals(100000, reserva.getValorFinal());
         verify(usuarioClient).obtenerPorId(2, "token");
+    }
+
+    @Test
+    void crearAdminConIdempotencyKeyRepetidaDevuelveLaOriginalSinValidarSolapamiento() {
+        Reserva previa = reserva(7, 2);
+        when(usuarioClient.obtenerPorId(2, "token")).thenReturn(new UsuarioMe(2));
+        when(servicioClient.obtener(1, "token")).thenReturn(habitacion(1, 50000, 3, true));
+        when(reservaService.r_buscarIdempotente(eq("key"), any(Reserva.class))).thenReturn(previa);
+
+        Reserva reserva = service.crearAdmin(new ReservaCreateRequest(2, 1, INICIO, FIN, 2), "key", "token");
+
+        assertSame(previa, reserva);
+        verify(rep, never()).findSolapadas(any(), anyString(), anyString(), any());
+        verify(reservaService, never()).r_guardar(any(Reserva.class), anyString());
     }
 
     @Test

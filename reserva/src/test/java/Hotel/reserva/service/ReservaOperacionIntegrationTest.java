@@ -9,6 +9,7 @@ import Hotel.reserva.client.ServicioClient;
 import Hotel.reserva.client.ServicioInfo;
 import Hotel.reserva.client.UsuarioClient;
 import Hotel.reserva.client.UsuarioMe;
+import Hotel.reserva.dto.ReservaCreateRequest;
 import Hotel.reserva.dto.ReservaSelfRequest;
 import Hotel.reserva.entity.OutboxEvent;
 import Hotel.reserva.entity.Reserva;
@@ -51,6 +52,25 @@ class ReservaOperacionIntegrationTest {
 
     @MockitoBean
     private ReservaEventPublisher reservaEventPublisher;
+
+    @Test
+    void crearAdminConMismaIdempotencyKeyDevuelveLaReservaOriginal() {
+        LocalDate inicio = LocalDate.now(ZONA_HOTEL).plusDays(10);
+        LocalDate fin = inicio.plusDays(2);
+        when(usuarioClient.obtenerPorId(2, "token")).thenReturn(new UsuarioMe(2));
+        when(servicioClient.obtener(2, "token"))
+                .thenReturn(new ServicioInfo(2, "Doble", "habitacion", 80000, 2, true));
+
+        ReservaCreateRequest req = new ReservaCreateRequest(2, 2, inicio, fin, 2);
+        Reserva primera = ops.crearAdmin(req, "retry-key", "token");
+        Reserva segunda = ops.crearAdmin(req, "retry-key", "token");
+
+        assertEquals(primera.getId(), segunda.getId());
+        assertEquals(1, reservas.findAll().stream()
+                .filter(r -> Integer.valueOf(2).equals(r.getIdServicio()))
+                .filter(r -> inicio.toString().equals(r.getFechaReserva()))
+                .count());
+    }
 
     @Test
     void crearSelfPersisteReservaYCreaEventoOutboxPendiente() {

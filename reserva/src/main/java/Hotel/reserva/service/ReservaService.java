@@ -41,21 +41,11 @@ public class ReservaService {
 
     @Transactional
     public Reserva r_guardar(Reserva req, String idempotencyKey){
-        if (idempotencyKey != null && idempotencyKey.length() > 100) {
-            throw new BusinessRuleException("RES-003", HttpStatus.BAD_REQUEST,
-                    "La cabecera Idempotency-Key no puede superar los 100 caracteres");
+        Reserva previa = r_buscarIdempotente(idempotencyKey, req);
+        if (previa != null) {
+            return previa;
         }
         String hash = hash(req);
-        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
-            var previa = idempotency.findById(idempotencyKey);
-            if (previa.isPresent()) {
-                if (!Objects.equals(previa.get().getRequestHash(), hash)) {
-                    throw new BusinessRuleException("RES-002", HttpStatus.CONFLICT,
-                            "La Idempotency-Key ya fue usada con otra carga");
-                }
-                return r_recuperar(previa.get().getReservaId());
-            }
-        }
         req.setEstadoPago(Reserva.ESTADO_PAGO_PENDIENTE);
         req.setMetodoPago(null);
         req.setReferenciaPago(null);
@@ -65,6 +55,25 @@ public class ReservaService {
         }
         outbox.registrarReserva(guardada.getId());
         return guardada;
+    }
+
+    public Reserva r_buscarIdempotente(String idempotencyKey, Reserva req) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            return null;
+        }
+        if (idempotencyKey.length() > 100) {
+            throw new BusinessRuleException("RES-003", HttpStatus.BAD_REQUEST,
+                    "La cabecera Idempotency-Key no puede superar los 100 caracteres");
+        }
+        var previa = idempotency.findById(idempotencyKey);
+        if (previa.isEmpty()) {
+            return null;
+        }
+        if (!Objects.equals(previa.get().getRequestHash(), hash(req))) {
+            throw new BusinessRuleException("RES-002", HttpStatus.CONFLICT,
+                    "La Idempotency-Key ya fue usada con otra carga");
+        }
+        return r_recuperar(previa.get().getReservaId());
     }
 
     private String hash(Reserva req) {
@@ -114,7 +123,7 @@ public class ReservaService {
 
     @Transactional
     public Reserva r_confirmarPago(Integer id, PagoRequest req){
-        Reserva reserva = rep.findById(id)
+        Reserva reserva = rep.findByIdForUpdate(id)
                 .orElseThrow(() -> new EntidadNoEncontradaException("RES-001",
                         "No existe una reserva con id: " + id));
         if (Reserva.ESTADO_PAGO_CONFIRMADO.equals(reserva.getEstadoPago())) {
@@ -130,7 +139,7 @@ public class ReservaService {
 
     @Transactional
     public Boolean r_cancelar(Integer id){
-        Reserva reserva = rep.findById(id)
+        Reserva reserva = rep.findByIdForUpdate(id)
                 .orElseThrow(() -> new EntidadNoEncontradaException("RES-001",
                         "No existe una reserva con id: " + id));
         if (Reserva.ESTADO_PAGO_CONFIRMADO.equals(reserva.getEstadoPago())) {
@@ -142,12 +151,12 @@ public class ReservaService {
         return true;
     }
 
+    @Transactional
     public Boolean r_eliminar(Integer id){
-        if (!rep.existsById(id)) {
-            throw new EntidadNoEncontradaException("RES-001",
-                    "No existe una reserva con id: " + id);
-        }
-        rep.deleteById(id);
+        Reserva reserva = rep.findByIdForUpdate(id)
+                .orElseThrow(() -> new EntidadNoEncontradaException("RES-001",
+                        "No existe una reserva con id: " + id));
+        rep.delete(reserva);
         return true;
     }
 }
