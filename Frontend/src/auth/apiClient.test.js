@@ -35,7 +35,11 @@ describe('apiClient', () => {
   })
 
   it('devuelve el data de la respuesta', async () => {
-    await expect(apiRequest({ baseURL: 'https://api.test', url: '/x' })).resolves.toEqual({ ok: true })
+    await expect(apiRequest({ baseURL: 'https://api.test', url: '/api/v1/x' })).resolves.toEqual({ ok: true })
+  })
+
+  it('rechaza rutas fuera del API', async () => {
+    await expect(apiRequest({ baseURL: 'https://api.test', url: '/x' })).rejects.toThrow('Ruta de API inválida')
   })
 
   it('deja pasar la petición sin cuentas', async () => {

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Tarjeta_servicios from './Tarjeta_servicios'
+import TarjetaServicios from './TarjetaServicios'
 import { eliminarServicio, obtenerServicio } from '../services/servicioService'
 
 vi.mock('../services/servicioService', () => ({
@@ -21,12 +21,12 @@ const servicio = {
 function renderCard(admin = false) {
   return render(
     <MemoryRouter>
-      <Tarjeta_servicios servicio={servicio} admin={admin} />
+      <TarjetaServicios servicio={servicio} admin={admin} />
     </MemoryRouter>,
   )
 }
 
-describe('Tarjeta_servicios', () => {
+describe('TarjetaServicios', () => {
   beforeEach(() => {
     eliminarServicio.mockResolvedValue(true)
     obtenerServicio.mockResolvedValue(servicio)
@@ -62,5 +62,20 @@ describe('Tarjeta_servicios', () => {
     await user.click(screen.getByRole('button', { name: 'Eliminar' }))
     expect(eliminarServicio).toHaveBeenCalledWith(4)
     expect(screen.queryByRole('heading', { name: 'Suite Presidencial' })).not.toBeInTheDocument()
+  })
+
+  it('no guarda un identificador inválido', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <TarjetaServicios servicio={{ ...servicio, id: '../../1' }} />
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Ver detalles' }))
+
+    expect(alertSpy).toHaveBeenCalledWith('Servicio inválido')
+    expect(localStorage.getItem('ID_S')).toBeNull()
   })
 })

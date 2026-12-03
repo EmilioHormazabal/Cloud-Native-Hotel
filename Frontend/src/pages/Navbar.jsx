@@ -16,7 +16,7 @@ function Navbar() {
     const isAdmin = roles.includes('Admin')
 
     const cerrarSesion = () => {
-        instance.logoutRedirect()
+        Promise.resolve(instance.logoutRedirect()).catch(() => {})
     }
 
     return(
@@ -31,6 +31,7 @@ function Navbar() {
                     <NavLink to="/servicios" className={navClass}>Servicios</NavLink>
                     {isAuthenticated ? (
                         <>
+                            <NavLink to="/reservar" className={navClass}>Reservar</NavLink>
                             <NavLink to="/mis_reservas" className={navClass}>Mis Reservas</NavLink>
                             <NavLink to="/mi_cuenta" className={navClass}>Mi cuenta</NavLink>
                             {isAdmin && <NavLink to="/PanelAdministradores" className={navClass}>Panel admin</NavLink>}

@@ -2,6 +2,7 @@ package Hotel.usuario.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import Hotel.usuario.entity.Usuario;
 import Hotel.usuario.repository.UsuarioRepository;
@@ -11,21 +12,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
 @ActiveProfiles("mysql-test")
 class UsuarioMySqlIntegrationTest {
 
     @Container
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0");
-
-    static {
-        MYSQL.start();
-    }
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
@@ -52,5 +51,13 @@ class UsuarioMySqlIntegrationTest {
 
         assertNotNull(guardado.getId());
         assertEquals("mysql@test.cl", repo.findByCorreo("mysql@test.cl").orElseThrow().getCorreo());
+    }
+
+    @Test
+    @Transactional
+    @Sql(scripts = "/data-mysql.sql")
+    void cargaSeedDeUsuariosEnMySql() {
+        assertTrue(repo.findByCorreo("admin.prueba@tenaninternoemihormazabal.onmicrosoft.com").isPresent());
+        assertTrue(repo.findByCorreo("cliente.prueba@tenaninternoemihormazabal.onmicrosoft.com").isPresent());
     }
 }

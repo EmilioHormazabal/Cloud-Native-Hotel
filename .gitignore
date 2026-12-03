@@ -130,3 +130,6 @@ id_rsa*
 **/*.tfstate.*
 **/*.tfplan
 **/.terraform/
+
+# Flyway migrations (diferido post-EFT)
+**/db/migration/*.sql

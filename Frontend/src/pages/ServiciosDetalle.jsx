@@ -2,23 +2,32 @@ import { useEffect, useState } from 'react'
 import { obtenerServicio } from '../services/servicioService'
 import { useNavigate } from 'react-router-dom'
 import { formatearPrecio } from '../utils/format'
+import { normalizarId } from '../utils/id'
 
-function Servicios_detalle() {
+function ServiciosDetalle() {
 
     const [servicio, setServicio] = useState({})
     const navegar = useNavigate()
+    const id = normalizarId(localStorage.getItem("ID_S"))
 
     useEffect(()=>{
         const cargarServicio = async() => {
+            if (id === null) {
+                alert("No se indicó un servicio válido")
+                navegar("/servicios")
+                return
+            }
             try {
-                setServicio(await obtenerServicio(localStorage.getItem("ID_S")))
+                setServicio(await obtenerServicio(id))
             } catch {
                 alert("No se pudo cargar el servicio")
                 navegar("/servicios")
             }
         }
-        cargarServicio()
-    },[navegar])
+        void cargarServicio()
+    },[id, navegar])
+
+    const esHabitacion = (servicio.tipoServicio || '').toLowerCase().includes('habit')
 
     return(
         <section className="gh-page">
@@ -43,10 +52,13 @@ function Servicios_detalle() {
                 </div>
                 <div className="gh-card-actions">
                     <button className="gh-btn gh-btn-secondary" onClick={()=>navegar("/servicios")}>Volver</button>
+                    {esHabitacion && servicio.disponible && (
+                        <button className="gh-btn gh-btn-primary" onClick={()=>navegar(`/reservar?servicio=${servicio.id}`)}>Reservar</button>
+                    )}
                 </div>
             </article>
         </section>
     )
 }
 
-export default Servicios_detalle
+export default ServiciosDetalle

@@ -3,6 +3,7 @@ package Hotel.reserva.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -95,6 +96,66 @@ class ReservaServiceTest {
 
         assertEquals("RES-003", error.getCode());
         assertEquals(HttpStatus.BAD_REQUEST, error.getHttpStatus());
+    }
+
+    @Test
+    void mismaKeyIgnoraTipoYValorDerivadosDelCatalogo() {
+        Reserva guardada = req();
+        guardada.setId(10);
+        when(rep.save(any(Reserva.class))).thenReturn(guardada);
+
+        service.r_guardar(req(), "key-4");
+        ArgumentCaptor<IdempotencyRecord> captor = ArgumentCaptor.forClass(IdempotencyRecord.class);
+        verify(idempotency).save(captor.capture());
+        when(idempotency.findById("key-4")).thenReturn(Optional.of(captor.getValue()));
+        when(rep.findById(10)).thenReturn(Optional.of(guardada));
+
+        Reserva reintento = req();
+        reintento.setTipoReserva("otra-habitacion");
+        reintento.setValorFinal(999999);
+
+        assertSame(guardada, service.r_guardar(reintento, "key-4"));
+        verify(rep, times(1)).save(any(Reserva.class));
+    }
+
+    @Test
+    void cancelarRegistraEventoYBorraLaReserva() {
+        Reserva reserva = req();
+        reserva.setId(7);
+        when(rep.findByIdForUpdate(7)).thenReturn(Optional.of(reserva));
+
+        assertTrue(service.r_cancelar(7));
+
+        verify(rep).findByIdForUpdate(7);
+        verify(outbox).registrarCancelacion(reserva);
+        verify(rep).delete(reserva);
+    }
+
+    @Test
+    void cancelarPagadaDevuelveRes013SinEventoNiBorrado() {
+        Reserva reserva = req();
+        reserva.setId(7);
+        reserva.setEstadoPago(Reserva.ESTADO_PAGO_CONFIRMADO);
+        when(rep.findByIdForUpdate(7)).thenReturn(Optional.of(reserva));
+
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> service.r_cancelar(7));
+
+        assertEquals("RES-013", error.getCode());
+        verify(outbox, never()).registrarCancelacion(any());
+        verify(rep, never()).delete(any());
+    }
+
+    @Test
+    void eliminarUsaBloqueoPesimistaYBorraLaReserva() {
+        Reserva reserva = req();
+        reserva.setId(7);
+        when(rep.findByIdForUpdate(7)).thenReturn(Optional.of(reserva));
+
+        assertTrue(service.r_eliminar(7));
+
+        verify(rep, never()).existsById(7);
+        verify(rep).delete(reserva);
     }
 
     private Reserva req() {

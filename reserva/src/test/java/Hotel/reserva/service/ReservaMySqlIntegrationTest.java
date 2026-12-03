@@ -15,17 +15,13 @@ import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
 @ActiveProfiles("mysql-test")
 class ReservaMySqlIntegrationTest {
 
     @Container
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0");
-
-    static {
-        MYSQL.start();
-    }
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {

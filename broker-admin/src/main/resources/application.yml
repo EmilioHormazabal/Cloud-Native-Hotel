@@ -49,8 +49,21 @@ spring:
         enable.idempotence: true
         max.block.ms: 5000
 
+# Actuator - Health check
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
 server:
   port: ${SERVER_PORT:8085}
+  shutdown: graceful
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 
 # Nombres centralizados de la mensajeria: en el codigo solo se referencian estas llaves
 hotel:

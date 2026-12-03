@@ -67,7 +67,7 @@ variable "frontend_origins" {
 # los extra mas la Elastic IP del frontend, que es estable entre sesiones del lab.
 locals {
   cors_origins_list = concat(var.frontend_origins, ["http://${aws_eip.frontend.public_ip}"])
-  cors_origins_env  = join(",", local.cors_origins_list)
+  cors_origins_env  = join(",", concat(local.cors_origins_list, [aws_apigatewayv2_api.http.api_endpoint]))
 }
 
 variable "rabbit_user" {
@@ -148,7 +148,7 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# Security Group unico para las 8 EC2. Las reglas van como recursos aparte:
+# Security Group unico para las 9 EC2. Las reglas van como recursos aparte:
 # editarlas no reemplaza el SG ni desasocia las instancias.
 resource "aws_security_group" "ec2" {
   name = "cloudnative-sg-ec2"
@@ -555,6 +555,11 @@ Description=CloudNative microservicio broker-admin
 After=network-online.target
 [Service]
 WorkingDirectory=/opt/apps
+Environment=DB_HOST=${aws_instance.usuario.private_ip}
+Environment=DB_PORT=3306
+Environment=DB_NAME=h_broker_admin
+Environment=DB_USERNAME=admin
+Environment=DB_PASSWORD=${var.db_password}
 Environment=RABBITMQ_HOST=${aws_instance.cn_rabbit.private_ip}
 Environment=RABBITMQ_PORT=5672
 Environment=RABBITMQ_USER=${var.rabbit_user}

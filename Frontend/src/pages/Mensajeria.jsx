@@ -32,8 +32,10 @@ function Mensajeria() {
             }
         }
 
-        cargar()
-        const timer = setInterval(cargar, 5000)
+        void cargar()
+        const timer = setInterval(() => {
+            void cargar()
+        }, 5000)
         return () => {
             activo = false
             clearInterval(timer)
@@ -68,6 +70,14 @@ function Mensajeria() {
                 <Metrica etiqueta="Pagos procesados" valor={resumen?.pagosProcesados} />
             </div>
 
+            <div className="gh-card">
+                <span className="gh-tag">Último evento procesado</span>
+                <div className="gh-detail-list">
+                    <div className="gh-detail-row"><span>Evento</span><strong>{resumen?.ultimoEvento || '—'}</strong></div>
+                    <div className="gh-detail-row"><span>Fecha</span><strong>{formatearEvento(resumen?.ultimoEventoEn)}</strong></div>
+                </div>
+            </div>
+
             {resumen?.detalleConsumidores?.length > 0 && (
                 <div className="gh-card">
                     <span className="gh-tag">Procesamiento idempotente</span>
@@ -76,7 +86,7 @@ function Mensajeria() {
                             <div className="gh-detail-row" key={consumidor.consumidor}>
                                 <span>{consumidor.consumidor}</span>
                                 <strong>
-                                    {consumidor.reservasProcesadas} reservas · {consumidor.pagosProcesados} pagos
+                                    {consumidor.reservasProcesadas} reservas · {consumidor.pagosProcesados} pagos · ultimo: {consumidor.ultimoEvento || '—'}
                                 </strong>
                             </div>
                         ))}
@@ -121,6 +131,12 @@ function Mensajeria() {
             </p>
         </section>
     )
+}
+
+function formatearEvento(valor) {
+    if (!valor) return '—'
+    const fecha = new Date(valor)
+    return Number.isNaN(fecha.getTime()) ? valor : fecha.toLocaleString('es-CL')
 }
 
 function Metrica({ etiqueta, valor, alerta = false }) {

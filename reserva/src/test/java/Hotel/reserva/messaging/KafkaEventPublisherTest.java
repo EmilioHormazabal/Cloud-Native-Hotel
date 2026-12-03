@@ -4,16 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import Hotel.reserva.dto.PagoEvent;
 import Hotel.reserva.dto.ReservaEvent;
 import Hotel.reserva.entity.Reserva;
+import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,7 +51,7 @@ class KafkaEventPublisherTest {
         publisher.publicarReservaCreada(reserva);
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
-        verify(kafkaTemplate).send(eq("reservas"), eq("7"), captor.capture());
+        verify(kafkaTemplate).send(eq("reservas"), eq("9"), captor.capture());
         ReservaEvent evento = assertInstanceOf(ReservaEvent.class, captor.getValue());
         assertNotNull(evento.eventId());
         assertEquals("RESERVA_CREADA", evento.eventType());
@@ -68,7 +72,7 @@ class KafkaEventPublisherTest {
         publisher.publicarPago(reserva);
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
-        verify(kafkaTemplate).send(eq("pagos"), eq("7"), captor.capture());
+        verify(kafkaTemplate).send(eq("pagos"), eq("9"), captor.capture());
         PagoEvent evento = assertInstanceOf(PagoEvent.class, captor.getValue());
         assertEquals("PAGO_CONFIRMADO", evento.eventType());
         assertEquals("pago-123", evento.pagoId());
@@ -77,6 +81,73 @@ class KafkaEventPublisherTest {
         assertEquals(100000, evento.monto());
         assertEquals("TARJETA", evento.metodoPago());
         assertEquals(Reserva.ESTADO_PAGO_CONFIRMADO, evento.estadoPago());
+    }
+
+    @Test
+    void publicaCancelacionEnTopicReservasConElEventoDelOutbox() {
+        SendResult<Object, Object> resultado = mock(SendResult.class);
+        when(resultado.getRecordMetadata()).thenReturn(mock(RecordMetadata.class));
+        when(kafkaTemplate.send(anyString(), anyString(), any()))
+                .thenReturn(CompletableFuture.completedFuture(resultado));
+        ReservaEvent evento = new ReservaEvent("evt-c", "RESERVA_CANCELADA",
+                Instant.now().toString(), 1, 7, 9, "2026-12-01", "2026-12-03",
+                "Doble", 2, 100000, "PENDIENTE", null);
+
+        publisher.enviarReservaCancelada(evento);
+
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        verify(kafkaTemplate).send(eq("reservas"), eq("9"), captor.capture());
+        assertSame(evento, captor.getValue());
+    }
+
+    @Test
+    void usaLaMismaKeyDeUsuarioEnReservasYPagos() {
+        when(kafkaTemplate.send(anyString(), anyString(), any()))
+                .thenReturn(futuroCorrecto());
+        Reserva reserva = reservaPendiente();
+
+        publisher.publicarReservaCreada(reserva);
+        publisher.publicarPago(reserva);
+
+        verify(kafkaTemplate).send(eq("reservas"), eq("9"), any());
+        verify(kafkaTemplate).send(eq("pagos"), eq("9"), any());
+    }
+
+    @Test
+    void noPublicaReservaSinIdUsuario() {
+        Reserva reserva = reservaPendiente();
+        reserva.setIdUsuario(null);
+
+        assertThrows(IllegalArgumentException.class, () -> publisher.publicarReservaCreada(reserva));
+        verifyNoInteractions(kafkaTemplate);
+    }
+
+    @Test
+    void noPublicaPagoSinIdUsuario() {
+        Reserva reserva = reservaPendiente();
+        reserva.setIdUsuario(null);
+
+        assertThrows(IllegalArgumentException.class, () -> publisher.publicarPago(reserva));
+        verifyNoInteractions(kafkaTemplate);
+    }
+
+    @Test
+    void noEnviaCancelacionSinIdUsuario() {
+        ReservaEvent evento = new ReservaEvent("evt-c", "RESERVA_CANCELADA",
+                Instant.now().toString(), 1, 7, null, "2026-12-01", "2026-12-03",
+                "Doble", 2, 100000, "PENDIENTE", null);
+
+        assertThrows(IllegalArgumentException.class, () -> publisher.enviarReservaCancelada(evento));
+        verifyNoInteractions(kafkaTemplate);
+    }
+
+    @Test
+    void noPublicaConIdUsuarioNoPositivo() {
+        Reserva reserva = reservaPendiente();
+        reserva.setIdUsuario(0);
+
+        assertThrows(IllegalArgumentException.class, () -> publisher.publicarReservaCreada(reserva));
+        verifyNoInteractions(kafkaTemplate);
     }
 
     @Test
@@ -115,7 +186,7 @@ class KafkaEventPublisherTest {
         publisher.publicarReservaCreada(reserva);
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
-        verify(kafkaTemplate).send(eq("reservas"), eq("7"), captor.capture());
+        verify(kafkaTemplate).send(eq("reservas"), eq("9"), captor.capture());
         ReservaEvent evento = assertInstanceOf(ReservaEvent.class, captor.getValue());
         assertEquals(Reserva.ESTADO_PAGO_PENDIENTE, evento.estadoPago());
     }
@@ -130,7 +201,7 @@ class KafkaEventPublisherTest {
         publisher.publicarReservaCreada(reserva);
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
-        verify(kafkaTemplate).send(eq("reservas"), eq("7"), captor.capture());
+        verify(kafkaTemplate).send(eq("reservas"), eq("9"), captor.capture());
         ReservaEvent evento = assertInstanceOf(ReservaEvent.class, captor.getValue());
         assertEquals(Reserva.ESTADO_PAGO_PENDIENTE, evento.estadoPago());
     }

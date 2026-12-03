@@ -6,14 +6,17 @@ import Hotel.reserva.entity.Reserva;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.apache.kafka.clients.producer.RecordMetadata;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 public class KafkaEventPublisher {
+
+    private static final Logger log = LoggerFactory.getLogger(KafkaEventPublisher.class);
 
     private static final String EVENTO_RESERVA_CREADA = "RESERVA_CREADA";
     private static final String EVENTO_PAGO_CONFIRMADO = "PAGO_CONFIRMADO";
@@ -32,19 +35,30 @@ public class KafkaEventPublisher {
     }
 
     public void publicarReservaCreada(Reserva reserva) {
-        publicar(topicReservas, String.valueOf(reserva.getId()), reservaEvento(reserva));
+        publicar(topicReservas, claveUsuario(reserva.getIdUsuario()), reservaEvento(reserva));
     }
 
     public void publicarPago(Reserva reserva) {
-        publicar(topicPagos, String.valueOf(reserva.getId()), pagoEvento(reserva));
+        publicar(topicPagos, claveUsuario(reserva.getIdUsuario()), pagoEvento(reserva));
     }
 
     public void enviarReservaCreada(Reserva reserva) {
-        enviar(topicReservas, String.valueOf(reserva.getId()), reservaEvento(reserva));
+        enviar(topicReservas, claveUsuario(reserva.getIdUsuario()), reservaEvento(reserva));
     }
 
     public void enviarPago(Reserva reserva) {
-        enviar(topicPagos, String.valueOf(reserva.getId()), pagoEvento(reserva));
+        enviar(topicPagos, claveUsuario(reserva.getIdUsuario()), pagoEvento(reserva));
+    }
+
+    public void enviarReservaCancelada(ReservaEvent evento) {
+        enviar(topicReservas, claveUsuario(evento.idUsuario()), evento);
+    }
+
+    private String claveUsuario(Integer idUsuario) {
+        if (idUsuario == null || idUsuario <= 0) {
+            throw new IllegalArgumentException("El evento Kafka requiere un idUsuario valido");
+        }
+        return String.valueOf(idUsuario);
     }
 
     private ReservaEvent reservaEvento(Reserva reserva) {
@@ -81,9 +95,7 @@ public class KafkaEventPublisher {
     private void enviar(String topic, String key, Object evento) {
         try {
             var resultado = kafkaTemplate.send(topic, key, evento).get(5, TimeUnit.SECONDS);
-            log.info("Evento Kafka publicado topic={} key={} partition={} offset={}",
-                    topic, key, resultado.getRecordMetadata().partition(),
-                    resultado.getRecordMetadata().offset());
+            registrarEventoPublicado(topic, key, resultado.getRecordMetadata());
         } catch (Exception e) {
             throw new IllegalStateException("No se pudo publicar el evento Kafka en " + topic, e);
         }
@@ -98,14 +110,17 @@ public class KafkaEventPublisher {
                     return;
                 }
                 if (resultado != null) {
-                    log.info("Evento Kafka publicado topic={} key={} partition={} offset={}",
-                            topic, key, resultado.getRecordMetadata().partition(),
-                            resultado.getRecordMetadata().offset());
+                    registrarEventoPublicado(topic, key, resultado.getRecordMetadata());
                 }
             });
         } catch (Exception e) {
             log.error("No se pudo enviar el evento Kafka a {} con key {}: {}", topic, key, e.getMessage());
         }
+    }
+
+    private void registrarEventoPublicado(String topic, String key, RecordMetadata metadata) {
+        log.info("Evento Kafka publicado topic={} key={} partition={} offset={}",
+                topic, key, metadata.partition(), metadata.offset());
     }
 
     private String estadoPago(Reserva reserva) {

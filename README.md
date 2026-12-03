@@ -9,21 +9,19 @@ rutas API hacia las IPs privadas de los microservicios.
 > **Estado:** EP1, EP2 y EP3 implementados. La evaluación final incluye RabbitMQ,
 > Kafka, administración de mensajería, pruebas automatizadas y manejo de fallos.
 >
-> **Entrega EV3:** 16-nov-2026 12:00 UTC-3.
-> **Presentación:** 16-nov-2026 14:40 UTC-3.
+> **Entrega EFT:** 7-dic-2026 16:00 UTC-3.
+> **Presentación (video grupal):** 7-dic-2026 16:00 UTC-3 (URL en AVA).
 >
-> **Actualización:** 16-nov-2026.
+> **Actualización:** 2-dic-2026.
 >
 > **Frontend:** React 19 fue autorizado por el docente para EV1, EV2 y EV3. La
 > referencia académica menciona Angular, pero el docente aprobó React.
 
 ## 1. Alcance
 
-- **Alcance:** ADMIN crea la reserva y confirma el pago, CLIENTE consulta sus
-  reservas, el dashboard y los servicios. El autoservicio del Cliente no forma
-  parte del alcance actual.
-- La UI no tiene formulario de creación de reserva ni de pago. Esas operaciones
-  se ejecutan por API con un token `ADMIN` y luego se reflejan en la UI.
+- **Alcance:** ADMIN crea y modifica reservas, CLIENTE tiene autoservicio completo
+  (crear, pagar, cancelar) y consulta sus reservas, el dashboard y los servicios.
+- La UI incluye formulario de reserva y pago en `/reservar` y "Mis Reservas".
 - El frontend consume datos reales del API Gateway y del BFF, no usa datos simulados (mocks).
 - La mensajería se demuestra con RabbitMQ, Kafka, sus UIs y los endpoints de
   administración de `broker-admin`.
@@ -158,8 +156,8 @@ permanecen estables cuando las EC2 se detienen y vuelven a iniciar.
 6. El microservicio revalida el token y aplica `@PreAuthorize`.
 7. El servicio persiste en su base. `reserva` registra el evento en su outbox,
    `servicio` publica directo a Rabbit.
-8. El proceso de publicación (relay) del servicio de reservas envía el evento a
-   RabbitMQ y Kafka.
+8. El proceso de publicación (relay) del servicio de reservas envía la creación
+   a RabbitMQ y Kafka. El pago y la cancelación se envían solo a Kafka.
 9. Rabbit/Kafka alimentan a `broker-admin`, que expone métricas, DLT y
    administración.
 
@@ -301,10 +299,12 @@ La UI completa necesita un proxy para las rutas `/api/v1/*`:
 - `/api/v1/broker-admin/*`, para el panel de mensajería.
 - `/api/v1/usuario/*`, para la sesión.
 
-No existe una llamada directa del frontend a `/api/v1/reserva`, las reservas se
-leen a través del BFF. El BFF local solo expone `/api/v1/bff/dashboard` y
-`/api/v1/bff/admin/resumen`. El modo local completo de la sección 4.7 incluye el
-proxy necesario, el arranque manual de Vite no lo incluye.
+El frontend consume `/api/v1/reserva/self`, `/disponibles`, `/{id}/eventos`,
+`/{id}/self`, `/{id}/pago/self` y `/list` (solo ADMIN) directamente. El dashboard
+del cliente lee sus reservas a través del BFF (`/api/v1/bff/dashboard`) y el panel
+admin usa `/api/v1/reserva/list`. El BFF local solo expone
+`/api/v1/bff/dashboard` y `/api/v1/bff/admin/resumen`. El modo local completo de la
+sección 4.7 incluye el proxy necesario, el arranque manual de Vite no lo incluye.
 
 ### 4.7 Modo local privado
 
@@ -517,13 +517,16 @@ quedar en red privada, detrás de SSO/VPN y TLS.
 ### 5.9 Reserva demo
 
 1. Abrir el frontend por la URL HTTPS del gateway.
-2. Iniciar sesión con un usuario del tenant.
-3. Crear la reserva y confirmar el pago mediante la API con un token `ADMIN`.
-4. Verificar la reserva en "Mis Reservas", el dashboard BFF y la mensajería.
+2. Iniciar sesión con un usuario `CLIENTE` del tenant.
+3. En `/reservar`, elegir fechas y personas, buscar habitaciones y crear la reserva.
+4. Pagar desde la misma pantalla o desde "Mis Reservas".
+5. Ver la reserva en "Mis Reservas" y el detalle con la línea de tiempo de eventos.
+6. Cancelar una reserva pendiente desde la UI si se desea liberar la habitación.
 
-La UI actual es de consulta para reservas. No incluye formulario de creación ni
-confirmación de pago. Esas operaciones se realizan por API y luego se reflejan en
-la UI. Si se agrega el flujo visual, esta sección debe actualizarse.
+La UI permite crear, pagar y cancelar reservas propias. La sección "Eventos de mi
+reserva" muestra el ciclo real del outbox: `RESERVA_CREADA` (Rabbit + Kafka),
+`PAGO_CONFIRMADO` (Kafka) y `RESERVA_CANCELADA` (Kafka), con sus estados de
+publicación.
 
 ## 6. Seguridad
 
@@ -566,10 +569,9 @@ privados o detrás de VPN, SSO y TLS. En modo local se usan `5173`,
   `/v3/api-docs/**` y `/swagger-ui/**`, el puerto `8085` es público en el
   laboratorio.
 - Kafka UI no tiene autenticación.
-- Las lecturas `GET /api/v1/reserva/list`, `/get/{id}` y `/usuario/{idUsuario}`
-  están disponibles para cualquier usuario autenticado y no comprueban que la
-  reserva pertenezca al solicitante. No usar ese contrato en producción sin
-  agregar autorización por propietario.
+- Las lecturas `GET /api/v1/reserva/get/{id}`, `/{id}/eventos` y
+  `/usuario/{idUsuario}` validan ownership: un CLIENTE solo accede a sus propias
+  reservas; `GET /api/v1/reserva/list` es solo ADMIN.
 - La creación de reserva acepta una cabecera opcional `Idempotency-Key`, sin esa
   cabecera cada POST crea una reserva nueva.
 
@@ -636,7 +638,9 @@ Todos los topics usan `cleanup.policy=delete` y `min.insync.replicas=2`.
   `enable.idempotence=true`, `max.block.ms=3000`.
 - Productor de `broker-admin`: `acks=all`, `retries=3`,
   `enable.idempotence=true`, `max.block.ms=5000`.
-- La key de ambos eventos es el `reservaId`.
+- La key de ambos eventos es el `idUsuario`. Los eventos del mismo usuario
+  caen en la misma partición y conservan orden por usuario. El `reservaId` y el
+  `eventId` siguen en el value.
 
 #### Consumidores, offsets y lag
 
@@ -716,14 +720,18 @@ declarada al iniciar.
 ### 7.3 Outbox y garantías
 
 - Solo `reserva` tiene outbox transaccional. `RESERVA_CREADA` publica a Rabbit y
-  Kafka, `PAGO_CONFIRMADO` publica solo a Kafka.
+  Kafka. `PAGO_CONFIRMADO` y `RESERVA_CANCELADA` publican solo a Kafka. La
+  cancelación conserva el snapshot del evento con un `eventId` estable aunque la
+  reserva se elimine.
 - El outbox reintenta hasta 10 veces con espera progresiva (backoff), al agotarse queda `AGOTADO`.
 - `servicio` publica directo a Rabbit y captura la excepción, si Rabbit falla, el
   evento de servicio se pierde.
 - La garantía es **al menos una vez** (`at-least-once`) con deduplicación
   persistente por grupo de consumidores y cola en `h_broker_admin.evento_procesado`.
 - La idempotencia HTTP de reserva es opcional: solo se aplica si el cliente envía
-  `Idempotency-Key`. El pago es idempotente por estado.
+  `Idempotency-Key`. El pago es idempotente por estado. El hash usa solo campos
+  enviados por el cliente y se consulta antes del catálogo, por lo que un reintento
+  devuelve la reserva original aunque el precio o la disponibilidad hayan cambiado.
 - Si Rabbit o Kafka cae, el outbox de `reserva` mantiene el evento pendiente y lo
   publica al recuperar. Si Rabbit tiene éxito y Kafka falla, el reintento puede
   republicar Rabbit, la deduplicación evita el doble efecto.
@@ -745,16 +753,16 @@ mvn test
 
 Resultados de referencia:
 
-- Backend: **228 tests**, 0 fallos, 1 omitido (`KafkaAdminServiceTest`).
-- Frontend: **65 tests**, 0 fallos.
-- Playwright local: **17 tests**, 0 fallos.
-- Playwright en CI: **9 tests**, las 8 pruebas `@visual` se excluyen con
+- Backend: **280 tests**, 0 fallos, 3 omitidos (`assumeTrue`: Rabbit/Kafka
+  locales no disponibles).
+- Frontend: **99 tests**, 0 fallos.
+- Playwright local: **18 tests**, 0 fallos.
+- Playwright en CI: **10 tests**, las 8 pruebas `@visual` se excluyen con
   `test:e2e:ci`.
-- Cobertura backend: 81.46% líneas, 81.12% ramas.
-- Cobertura frontend: 88.99% líneas, 80.45% ramas.
-- Carga GET 5 VUs: 273/273 OK, p95 637 ms.
-- Matriz de errores actual: 401, 400, 404, 403, 502 y 504. El 503 aparece en
-  resultados históricos, no en la matriz vigente.
+- Cobertura backend (JaCoCo local, 5 módulos): **74.70% líneas**, **65.23% ramas**.
+- Cobertura frontend: 88.6% líneas, 80.85% ramas.
+- Carga GET 5 VUs: 273/273 OK, p95 637 ms (histórico, no reproducible).
+- Matriz de errores actual: 401, 400, 404, 403, 502 y 504 (histórico).
 
 ```powershell
 cd Frontend
@@ -771,9 +779,12 @@ Requisitos y alcance de las pruebas:
 - `npm run build` exige `VITE_API_BASE_URL`, sin esa variable Vite falla.
 - `npm run test:e2e` requiere los navegadores de Playwright
   (`npx playwright install chromium`).
-- Las pruebas de integración de Rabbit esperan un broker en
-  `localhost:5680` con usuario `hotel`, si no está disponible, se omiten.
-- CI no levanta Rabbit ni Kafka. Los 228 tests y la cobertura son resultados
+- Las pruebas de integración de Rabbit esperan un broker en `localhost:5680` con
+  usuario `hotel`; la prueba de administración de Kafka espera un broker en
+  `localhost:9092`. Si no están disponibles, se omiten con `assumeTrue`.
+- La prueba de integración MySQL usa Testcontainers (`mysql:8.0`) y requiere
+  Docker; sin Docker se omite con `disabledWithoutDocker`.
+- CI no levanta Rabbit ni Kafka. Los 280 tests y la cobertura son resultados
   locales, CI ejecuta tests unitarios, frontend, E2E no visual y Terraform.
 - Los resultados de carga y de matriz de errores son locales y no se reproducen
   desde un clon limpio sin las herramientas internas de carga.
@@ -809,7 +820,11 @@ Los tokens de Entra expiran. Antes de una demo se deben regenerar el token
 
 ## 10. Deuda conocida
 
-- Flyway: migraciones versionadas.
+- Migraciones versionadas pendientes: el esquema se gestiona con ddl-auto=update
+  (sin Flyway).
+- Bloqueo de sobrebooking en una sola instancia (`synchronized` con transacción
+  hasta el commit); no distribuido si se escala el servicio de reservas. Pago,
+  cancelación y borrado usan lock pesimista de fila.
 - Outbox `AGOTADO` hacia DLT.
 - p95 objetivo de 500 ms, no es un requisito funcional.
 - EC2 dedicada para Rabbit3.
@@ -830,7 +845,7 @@ Estructura del mensaje (envelope):
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `eventId` | String | UUID del evento |
-| `eventType` | String | `RESERVA_CREADA` o `PAGO_CONFIRMADO` |
+| `eventType` | String | `RESERVA_CREADA`, `PAGO_CONFIRMADO` o `RESERVA_CANCELADA` |
 | `occurredAt` | String | Marca de tiempo (timestamp) ISO-8601 |
 | `version` | int | versión del contrato, actualmente `1` |
 
@@ -841,9 +856,12 @@ Estructura del mensaje (envelope):
 `PagoEvent`: `pagoId`, `reservaId`, `idUsuario`, `monto`, `metodoPago`,
 `estadoPago`.
 
-La clave (key) de Kafka es el `reservaId`. Los eventos de reserva se publican en
+La clave (key) de Kafka es el `idUsuario`. Los eventos de reserva se publican en
 `reservas` y los de pago en `pagos`, los fallos de consumo se derivan a
-`reservas.DLT` o `pagos.DLT`.
+`reservas.DLT` o `pagos.DLT`. La cancelación usa el mismo contrato `ReservaEvent`
+con `eventType=RESERVA_CANCELADA` y un `eventId` estable en el snapshot del outbox.
+Los mensajes históricos publicados antes de este cambio conservan su key anterior,
+pero mantienen `idUsuario` en el value.
 
 ## 12. Planificación
 

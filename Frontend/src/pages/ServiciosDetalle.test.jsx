@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Servicios_detalle from './Servicios_detalle'
+import ServiciosDetalle from './ServiciosDetalle'
 import { obtenerServicio } from '../services/servicioService'
 
 vi.mock('../services/servicioService', () => ({
   obtenerServicio: vi.fn(),
 }))
 
-describe('Servicios_detalle', () => {
+describe('ServiciosDetalle', () => {
   beforeEach(() => {
     localStorage.setItem('ID_S', '4')
     obtenerServicio.mockResolvedValue({
@@ -26,7 +26,7 @@ describe('Servicios_detalle', () => {
   it('muestra el detalle solicitado', async () => {
     render(
       <MemoryRouter>
-        <Servicios_detalle />
+        <ServiciosDetalle />
       </MemoryRouter>,
     )
     expect(await screen.findByText('Suite Real')).toBeInTheDocument()
@@ -47,7 +47,7 @@ describe('Servicios_detalle', () => {
     })
     render(
       <MemoryRouter>
-        <Servicios_detalle />
+        <ServiciosDetalle />
       </MemoryRouter>,
     )
     expect(await screen.findByText('No disponible...')).toBeInTheDocument()

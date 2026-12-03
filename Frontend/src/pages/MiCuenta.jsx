@@ -3,7 +3,7 @@ import { useMsal, useIsAuthenticated, useAccount } from '@azure/msal-react'
 import { getRoles, getAccessTokenScopes } from '../auth/authUtils'
 import { obtenerDashboard } from '../services/bffService'
 
-function Mi_cuenta() {
+function MiCuenta() {
     const { instance } = useMsal()
     const isAuthenticated = useIsAuthenticated()
     const accounts = instance.getAllAccounts()
@@ -90,4 +90,4 @@ function textoLista(campo, etiqueta) {
     return `${lista.length} ${etiqueta}`
 }
 
-export default Mi_cuenta
+export default MiCuenta

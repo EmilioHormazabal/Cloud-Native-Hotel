@@ -1,7 +1,8 @@
 package Hotel.reserva.messaging;
 
 import java.util.concurrent.atomic.AtomicLong;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.ReturnedMessage;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -11,9 +12,10 @@ import org.springframework.stereotype.Component;
  * Observa confirms y returns del productor: registra si el broker acepto el
  * mensaje y los devueltos sin cola destino. Los contadores alimentan las pruebas.
  */
-@Slf4j
 @Component
 public class PublicacionObservable implements RabbitTemplate.ConfirmCallback, RabbitTemplate.ReturnsCallback {
+
+    private static final Logger log = LoggerFactory.getLogger(PublicacionObservable.class);
 
     private final AtomicLong confirmadas = new AtomicLong();
     private final AtomicLong rechazadas = new AtomicLong();

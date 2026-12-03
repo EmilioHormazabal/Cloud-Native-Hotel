@@ -53,7 +53,7 @@ class ReservaServicePagoTest {
     @Test
     void confirmarPagoActualizaEstadoGeneraReferenciaYPublicaKafka() {
         Reserva reserva = reserva(7);
-        when(rep.findById(7)).thenReturn(Optional.of(reserva));
+        when(rep.findByIdForUpdate(7)).thenReturn(Optional.of(reserva));
         when(rep.save(any(Reserva.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Reserva pagada = ser.r_confirmarPago(7, new PagoRequest("TARJETA"));
@@ -61,6 +61,7 @@ class ReservaServicePagoTest {
         assertEquals(Reserva.ESTADO_PAGO_CONFIRMADO, pagada.getEstadoPago());
         assertEquals("TARJETA", pagada.getMetodoPago());
         assertNotNull(pagada.getReferenciaPago());
+        verify(rep).findByIdForUpdate(7);
         verify(outbox).registrarPago(pagada.getId());
     }
 
@@ -70,7 +71,7 @@ class ReservaServicePagoTest {
         reserva.setEstadoPago(Reserva.ESTADO_PAGO_CONFIRMADO);
         reserva.setMetodoPago("TARJETA");
         reserva.setReferenciaPago("pago-123");
-        when(rep.findById(7)).thenReturn(Optional.of(reserva));
+        when(rep.findByIdForUpdate(7)).thenReturn(Optional.of(reserva));
 
         Reserva pagada = ser.r_confirmarPago(7, new PagoRequest("EFECTIVO"));
 
@@ -83,7 +84,7 @@ class ReservaServicePagoTest {
 
     @Test
     void confirmarPagoInexistenteLanzaRes001() {
-        when(rep.findById(99)).thenReturn(Optional.empty());
+        when(rep.findByIdForUpdate(99)).thenReturn(Optional.empty());
 
         EntidadNoEncontradaException ex = assertThrows(EntidadNoEncontradaException.class,
                 () -> ser.r_confirmarPago(99, new PagoRequest("TARJETA")));

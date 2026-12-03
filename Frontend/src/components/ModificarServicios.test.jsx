@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Modificar_servicios from './Modificar_servicios'
+import ModificarServicios from './ModificarServicios'
 import { modificarServicio, obtenerServicio } from '../services/servicioService'
 
 vi.mock('../services/servicioService', () => ({
@@ -9,7 +9,7 @@ vi.mock('../services/servicioService', () => ({
   modificarServicio: vi.fn(),
 }))
 
-describe('Modificar_servicios', () => {
+describe('ModificarServicios', () => {
   const show = vi.fn()
 
   beforeEach(() => {
@@ -31,7 +31,7 @@ describe('Modificar_servicios', () => {
 
   it('carga el servicio y guarda los cambios', async () => {
     const user = userEvent.setup()
-    render(<Modificar_servicios show={show} />)
+    render(<ModificarServicios show={show} />)
 
     expect(await screen.findByDisplayValue('Suite Real')).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText(/Tipo de servicio/), 'comida')
@@ -43,7 +43,7 @@ describe('Modificar_servicios', () => {
     await user.click(screen.getByLabelText(/Está disponible/))
     await user.click(screen.getByRole('button', { name: 'Modificar' }))
 
-    expect(modificarServicio).toHaveBeenCalledWith('4', expect.objectContaining({
+    expect(modificarServicio).toHaveBeenCalledWith(4, expect.objectContaining({
       nombre: 'Suite Real',
       nivelServicio: 'miembro',
     }))

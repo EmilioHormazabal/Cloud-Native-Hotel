@@ -1,0 +1,254 @@
+{
+  "info": {
+    "name": "CloudNative01 - Postman Collection",
+    "description": "Colección de pruebas para los microservicios de CloudNative01 (DSY1107)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Usuario",
+      "item": [
+        {
+          "name": "Obtener usuario autenticado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/usuario/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "usuario", "me"]
+            }
+          }
+        },
+        {
+          "name": "Obtener usuario por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/usuario/get/{{id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "usuario", "get", "{{id}}"]
+            }
+          }
+        },
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/usuario/list",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "usuario", "list"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reserva",
+      "item": [
+        {
+          "name": "Crear reserva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idServicio\": {{idServicio}},\n  \"fechaReserva\": \"{{fechaReserva}}\",\n  \"fechaTermino\": \"{{fechaTermino}}\",\n  \"cantidadPersonas\": {{cantidadPersonas}}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reserva/self",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reserva", "self"]
+            }
+          }
+        },
+        {
+          "name": "Obtener reserva por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reserva/get/{{id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reserva", "get", "{{id}}"]
+            }
+          }
+        },
+        {
+          "name": "Listar reservas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reserva/list",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reserva", "list"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Servicio",
+      "item": [
+        {
+          "name": "Listar servicios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/servicio/list",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "servicio", "list"]
+            }
+          }
+        },
+        {
+          "name": "Obtener servicio por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/servicio/get/{{id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "servicio", "get", "{{id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "BFF",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/bff/dashboard",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "bff", "dashboard"]
+            }
+          }
+        },
+        {
+          "name": "Resumen admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/bff/admin/resumen",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "bff", "admin", "resumen"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idServicio",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "fechaReserva",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "fechaTermino",
+      "value": "2026-12-12",
+      "type": "string"
+    },
+    {
+      "key": "cantidadPersonas",
+      "value": "2",
+      "type": "string"
+    }
+  ]
+}

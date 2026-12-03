@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Formulario_servicios from './Formulario_servicios'
+import FormularioServicios from './FormularioServicios'
 import { registrarServicio } from '../services/servicioService'
 
 vi.mock('../services/servicioService', () => ({
   registrarServicio: vi.fn(),
 }))
 
-describe('Formulario_servicios', () => {
+describe('FormularioServicios', () => {
   const show = vi.fn()
 
   beforeEach(() => {
@@ -19,7 +19,7 @@ describe('Formulario_servicios', () => {
 
   it('rechaza un formulario con precio y capacidad inválidos', async () => {
     const user = userEvent.setup()
-    render(<Formulario_servicios show={show} />)
+    render(<FormularioServicios show={show} />)
 
     await user.selectOptions(screen.getByLabelText(/Tipo de servicio/), 'habitacion')
     await user.selectOptions(screen.getByLabelText(/Nivel del servicio/), 'VIP')
@@ -33,7 +33,7 @@ describe('Formulario_servicios', () => {
 
   it('registra un servicio válido y cierra el formulario', async () => {
     const user = userEvent.setup()
-    render(<Formulario_servicios show={show} />)
+    render(<FormularioServicios show={show} />)
 
     await user.clear(screen.getByLabelText(/ID de servicio/))
     await user.type(screen.getByLabelText(/ID de servicio/), '12')
