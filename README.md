@@ -729,7 +729,9 @@ declarada al iniciar.
 - La garantía es **al menos una vez** (`at-least-once`) con deduplicación
   persistente por grupo de consumidores y cola en `h_broker_admin.evento_procesado`.
 - La idempotencia HTTP de reserva es opcional: solo se aplica si el cliente envía
-  `Idempotency-Key`. El pago es idempotente por estado.
+  `Idempotency-Key`. El pago es idempotente por estado. El hash usa solo campos
+  enviados por el cliente y se consulta antes del catálogo, por lo que un reintento
+  devuelve la reserva original aunque el precio o la disponibilidad hayan cambiado.
 - Si Rabbit o Kafka cae, el outbox de `reserva` mantiene el evento pendiente y lo
   publica al recuperar. Si Rabbit tiene éxito y Kafka falla, el reintento puede
   republicar Rabbit, la deduplicación evita el doble efecto.
@@ -751,13 +753,13 @@ mvn test
 
 Resultados de referencia:
 
-- Backend: **279 tests**, 0 fallos, 3 omitidos (`assumeTrue`: Rabbit/Kafka
+- Backend: **280 tests**, 0 fallos, 3 omitidos (`assumeTrue`: Rabbit/Kafka
   locales no disponibles).
-- Frontend: **97 tests**, 0 fallos.
+- Frontend: **99 tests**, 0 fallos.
 - Playwright local: **18 tests**, 0 fallos.
 - Playwright en CI: **10 tests**, las 8 pruebas `@visual` se excluyen con
   `test:e2e:ci`.
-- Cobertura backend (JaCoCo local, 5 módulos): **74.74% líneas**, **65.23% ramas**.
+- Cobertura backend (JaCoCo local, 5 módulos): **74.70% líneas**, **65.23% ramas**.
 - Cobertura frontend: 88.6% líneas, 80.85% ramas.
 - Carga GET 5 VUs: 273/273 OK, p95 637 ms (histórico, no reproducible).
 - Matriz de errores actual: 401, 400, 404, 403, 502 y 504 (histórico).
@@ -782,7 +784,7 @@ Requisitos y alcance de las pruebas:
   `localhost:9092`. Si no están disponibles, se omiten con `assumeTrue`.
 - La prueba de integración MySQL usa Testcontainers (`mysql:8.0`) y requiere
   Docker; sin Docker se omite con `disabledWithoutDocker`.
-- CI no levanta Rabbit ni Kafka. Los 279 tests y la cobertura son resultados
+- CI no levanta Rabbit ni Kafka. Los 280 tests y la cobertura son resultados
   locales, CI ejecuta tests unitarios, frontend, E2E no visual y Terraform.
 - Los resultados de carga y de matriz de errores son locales y no se reproducen
   desde un clon limpio sin las herramientas internas de carga.
