@@ -153,7 +153,7 @@ resource "aws_route_table_association" "public" {
 resource "aws_security_group" "ec2" {
   name = "cloudnative-sg-ec2"
   # La description no se cambia: editarla en AWS reemplazaria el SG completo.
-  description = "EP1: 8081-8085 publicos (API Gateway + verificacion), 80 frontend, 22 SSH lab, 3306 interno entre EC2."
+  description = "EP1: 8081-8084 publicos (API Gateway + verificacion), 80 frontend, 22 SSH lab, 3306 interno entre EC2."
   vpc_id      = aws_vpc.this.id
 }
 
