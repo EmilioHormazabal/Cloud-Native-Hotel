@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { registrarServicio } from '../services/servicioService'
+import CamposServicio from './CamposServicio'
 
 function FormularioServicios({show}){
 
@@ -44,50 +45,16 @@ function FormularioServicios({show}){
             <form className="gh-modal" onSubmit={(e)=>{e.preventDefault(); void guardarServicio()}}>
                 <p className="gh-eyebrow">Nuevo servicio</p>
                 <h2>Registrar servicio</h2>
-                <div className="gh-field">
-                    <label htmlFor="n_habitacion">ID de servicio o habitación:</label>
-                    <input id="n_habitacion" type="number" required value={n_habitacion} onChange={(e)=>setN_habitacion(e.target.value)} />
-                </div>
-                <div className="gh-field">
-                    <label htmlFor="t_servicio">Tipo de servicio:</label>
-                    <select id="t_servicio" value={t_servicio} onChange={(e)=>setT_servicio(e.target.value)}>
-                        <option value="" disabled>Seleccione tipo de servicio</option>
-                        <option value="habitacion">Habitación</option>
-                        <option value="comida">Comida</option>
-                        <option value="recreativo">Recreativo</option>
-                    </select>
-                </div>
-                <div className="gh-field">
-                    <label htmlFor="nivel_s">Nivel del servicio:</label>
-                    <select id="nivel_s" value={nivel_s} onChange={(e)=>setNivel_s(e.target.value)}>
-                        <option value="" disabled>Seleccione nivel de servicio</option>
-                        <option value="invitado">Invitado</option>
-                        <option value="miembro">Miembro</option>
-                        <option value="VIP">VIP</option>
-                    </select>
-                </div>
-                <div className="gh-field">
-                    <label htmlFor="nombre">Nombre:</label>
-                    <input id="nombre" type="text" required maxLength={50} value={nombre} onChange={(e)=>setNombre(e.target.value)} />
-                </div>
-                <div className="gh-field">
-                    <label htmlFor="desc">Descripción:</label>
-                    <textarea id="desc" required maxLength={150} value={desc} onChange={(e)=>setDesc(e.target.value)} />
-                </div>
-                <div className="gh-grid-tight">
-                    <div className="gh-field">
-                        <label htmlFor="precio">Precio:</label>
-                        <input id="precio" type="number" required value={precio} onChange={(e)=>setPrecio(e.target.value)} />
-                    </div>
-                    <div className="gh-field">
-                        <label htmlFor="capacidad">Capacidad servicio:</label>
-                        <input id="capacidad" type="number" required value={capacidad} onChange={(e)=>setCapacidad(e.target.value)} />
-                    </div>
-                </div>
-                <label className="gh-check">
-                    <input id="disponible" type="checkbox" checked={disponible} onChange={(e)=>setDisponible(e.target.checked)} />
-                    <span>¿Está disponible?</span>
-                </label>
+                <CamposServicio
+                    nHabitacion={n_habitacion} onNHabitacion={setN_habitacion}
+                    tipoServicio={t_servicio} onTipoServicio={setT_servicio}
+                    nivelServicio={nivel_s} onNivelServicio={setNivel_s}
+                    nombre={nombre} onNombre={setNombre}
+                    descripcion={desc} onDescripcion={setDesc}
+                    precio={precio} onPrecio={setPrecio}
+                    capacidad={capacidad} onCapacidad={setCapacidad}
+                    disponible={disponible} onDisponible={setDisponible}
+                />
                 <div className="gh-form-actions">
                     <button className="gh-btn gh-btn-primary" type="submit">Registrar</button>
                     <button className="gh-btn gh-btn-secondary" type="button" onClick={cerrarFormulario}>Cerrar</button>
