@@ -813,7 +813,8 @@ Los tokens de Entra expiran. Antes de una demo se deben regenerar el token
 
 ## 10. Deuda conocida
 
-- Flyway: migraciones versionadas.
+- Migraciones versionadas: el esquema se gestiona con ddl-auto=update, sin Flyway.
+- Bloqueo de sobrebooking en una sola instancia (synchronized), no distribuido.
 - Outbox `AGOTADO` hacia DLT.
 - p95 objetivo de 500 ms, no es un requisito funcional.
 - EC2 dedicada para Rabbit3.
