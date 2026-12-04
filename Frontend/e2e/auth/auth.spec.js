@@ -6,52 +6,64 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page)
 })
 
-test('servicios autenticado muestra el catálogo', async ({ page }) => {
-  await page.goto('/servicios')
-  await expect(page.getByRole('heading', { name: 'Servicios' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Suite Alba' })).toBeVisible()
-})
+const casosNavegacion = [
+  {
+    nombre: 'servicios autenticado muestra el catálogo',
+    ruta: '/servicios',
+    verificar: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Servicios' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Suite Alba' })).toBeVisible()
+    },
+  },
+  {
+    nombre: 'reservas autenticado muestra la reserva y su estado',
+    ruta: '/mis_reservas',
+    verificar: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Mis Reservas' })).toBeVisible()
+      await expect(page.getByText('Reserva #8')).toBeVisible()
+      await expect(page.getByText('CONFIRMADO')).toBeVisible()
+    },
+  },
+  {
+    nombre: 'mi cuenta muestra perfil y resumen',
+    ruta: '/mi_cuenta',
+    verificar: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible()
+      await expect(page.getByText('admin@e2e.test')).toBeVisible()
+      await expect(page.getByText('2 servicios')).toBeVisible()
+    },
+  },
+  {
+    nombre: 'panel admin muestra el catálogo administrable',
+    ruta: '/PanelAdministradores',
+    verificar: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Panel admin' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Registrar servicio' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Suite Alba' })).toBeVisible()
+    },
+  },
+]
 
-test('reservas autenticado muestra la reserva y su estado', async ({ page }) => {
-  await page.goto('/mis_reservas')
-  await expect(page.getByRole('heading', { name: 'Mis Reservas' })).toBeVisible()
-  await expect(page.getByText('Reserva #8')).toBeVisible()
-  await expect(page.getByText('CONFIRMADO')).toBeVisible()
-})
+for (const caso of casosNavegacion) {
+  test(caso.nombre, async ({ page }) => {
+    await page.goto(caso.ruta)
+    await caso.verificar(page)
+  })
+}
 
-test('mi cuenta muestra perfil y resumen', async ({ page }) => {
-  await page.goto('/mi_cuenta')
-  await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible()
-  await expect(page.getByText('admin@e2e.test')).toBeVisible()
-  await expect(page.getByText('2 servicios')).toBeVisible()
-})
+const casosVisuales = [
+  { nombre: '@visual servicios desktop', ruta: '/servicios', captura: 'servicios-1440.png' },
+  { nombre: '@visual reservas desktop', ruta: '/mis_reservas', captura: 'reservas-1440.png' },
+  { nombre: '@visual cuenta desktop', ruta: '/mi_cuenta', captura: 'cuenta-1440.png' },
+  { nombre: '@visual panel admin desktop', ruta: '/PanelAdministradores', captura: 'admin-1440.png' },
+]
 
-test('panel admin muestra el catálogo administrable', async ({ page }) => {
-  await page.goto('/PanelAdministradores')
-  await expect(page.getByRole('heading', { name: 'Panel admin' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Registrar servicio' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Suite Alba' })).toBeVisible()
-})
-
-test('@visual servicios desktop', async ({ page }) => {
-  await page.goto('/servicios')
-  await expect(page).toHaveScreenshot('servicios-1440.png')
-})
-
-test('@visual reservas desktop', async ({ page }) => {
-  await page.goto('/mis_reservas')
-  await expect(page).toHaveScreenshot('reservas-1440.png')
-})
-
-test('@visual cuenta desktop', async ({ page }) => {
-  await page.goto('/mi_cuenta')
-  await expect(page).toHaveScreenshot('cuenta-1440.png')
-})
-
-test('@visual panel admin desktop', async ({ page }) => {
-  await page.goto('/PanelAdministradores')
-  await expect(page).toHaveScreenshot('admin-1440.png')
-})
+for (const caso of casosVisuales) {
+  test(caso.nombre, async ({ page }) => {
+    await page.goto(caso.ruta)
+    await expect(page).toHaveScreenshot(caso.captura)
+  })
+}
 
 test('mensajeria muestra Rabbit y Kafka en vivo', async ({ page }) => {
   await page.goto('/mensajeria')

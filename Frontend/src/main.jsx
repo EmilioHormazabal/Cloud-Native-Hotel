@@ -14,7 +14,7 @@ import 'bootstrap/dist/js/bootstrap.bundle.min.js'
 
 const root = document.getElementById('root')
 
-bootstrapApp({
+void bootstrapApp({
   root,
   initialize: () => msalInstance.initialize(),
   render: () => {

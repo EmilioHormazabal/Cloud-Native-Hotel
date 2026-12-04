@@ -74,22 +74,22 @@ flowchart LR
     S[servicio]
 
     subgraph MENSAJERIA [Mensajería]
-        MQ[(RabbitMQ<br/>3 nodos quórum)]
-        K[(Kafka<br/>3 brokers)]
+        MQ[(RabbitMQ<br/>3 nodos quórum<br/>3 colas + 3 DLQ)]
+        K[(Kafka<br/>3 brokers<br/>reservas · pagos · DLT)]
         BA[broker-admin<br/>consumidores + admin]
     end
 
     DB[(MySQL 8)]
 
-    US --> DB
-    R --> DB
-    S --> DB
-    BA -.->|"evento_procesado"| DB
+    US -->|"h_usuario"| DB
+    R -->|"h_reserva"| DB
+    S -->|"h_servicio"| DB
+    BA -.->|"evento_procesado<br/>(h_broker_admin)"| DB
 
-    R -->|"reserva.creada"| MQ
-    R -->|"reservas + pagos"| K
-    S -->|"servicio.actualizado"| MQ
-    MQ -->|"3 colas + DLQ"| BA
+    R -->|"outbox: reserva.creada"| MQ
+    R -->|"outbox: reservas (creada/cancelada)<br/>+ pagos"| K
+    S -->|"servicio.actualizado<br/>(sin outbox)"| MQ
+    MQ -->|"3 colas"| BA
     K -->|"analytics + audit"| BA
 ```
 
@@ -378,7 +378,7 @@ la HA completa de Kafka.
 
 ### 5.3 Kafka cloud manual
 
-Copiar `infra/kafka` a `/opt/kafka` en `cn-kafka` y crear `.env`:
+Copiar `infra/kafka` a `/home/ec2-user/kafka` en `cn-kafka` y crear `.env`:
 
 ```text
 KAFKA_ADVERTISED_HOST=<kafka-private-ip>
@@ -387,7 +387,7 @@ KAFKA_ADVERTISED_HOST=<kafka-private-ip>
 Levantar el clúster:
 
 ```bash
-cd /opt/kafka
+cd /home/ec2-user/kafka
 docker compose --env-file .env up -d
 ```
 
@@ -571,7 +571,7 @@ privados o detrás de VPN, SSO y TLS. En modo local se usan `5173`,
 - Kafka UI no tiene autenticación.
 - Las lecturas `GET /api/v1/reserva/get/{id}`, `/{id}/eventos` y
   `/usuario/{idUsuario}` validan ownership: un CLIENTE solo accede a sus propias
-  reservas; `GET /api/v1/reserva/list` es solo ADMIN.
+  reservas, `GET /api/v1/reserva/list` es solo ADMIN.
 - La creación de reserva acepta una cabecera opcional `Idempotency-Key`, sin esa
   cabecera cada POST crea una reserva nueva.
 
@@ -672,8 +672,6 @@ Todos los topics usan `cleanup.policy=delete` y `min.insync.replicas=2`.
 - La retención de los topics DLT es de 7 días.
 - No hay replay automático de DLT, se inspecciona por API o Kafka UI y se
   reprocesa de forma controlada si hace falta.
-- El outbox `AGOTADO` de `reserva` no publica automáticamente a DLT, es deuda
-  conocida.
 
 #### Administración
 
@@ -753,16 +751,17 @@ mvn test
 
 Resultados de referencia:
 
+Verificación local: 04-Dic-2026 sobre el código `6d1e457`.
+
 - Backend: **280 tests**, 0 fallos, 3 omitidos (`assumeTrue`: Rabbit/Kafka
   locales no disponibles).
 - Frontend: **99 tests**, 0 fallos.
-- Playwright local: **18 tests**, 0 fallos.
-- Playwright en CI: **10 tests**, las 8 pruebas `@visual` se excluyen con
-  `test:e2e:ci`.
-- Cobertura backend (JaCoCo local, 5 módulos): **74.70% líneas**, **65.23% ramas**.
-- Cobertura frontend: 88.6% líneas, 80.85% ramas.
+- Playwright: **18 tests** listados; **10 no-visual PASS** con
+  `test:e2e:ci`. CI excluye `@visual`.
+- Cobertura backend (JaCoCo local, 5 módulos, 04-Dic-2026): **74.70% líneas**, **65.23% ramas**.
+- Cobertura frontend (reporte local, 04-Dic-2026): 89.17% líneas, 81.11% ramas.
 - Carga GET 5 VUs: 273/273 OK, p95 637 ms (histórico, no reproducible).
-- Matriz de errores actual: 401, 400, 404, 403, 502 y 504 (histórico).
+- Matriz de errores verificada: 401, 400, 403 y 409. Históricos: 404, 502 y 504.
 
 ```powershell
 cd Frontend
@@ -780,12 +779,13 @@ Requisitos y alcance de las pruebas:
 - `npm run test:e2e` requiere los navegadores de Playwright
   (`npx playwright install chromium`).
 - Las pruebas de integración de Rabbit esperan un broker en `localhost:5680` con
-  usuario `hotel`; la prueba de administración de Kafka espera un broker en
+  usuario `hotel`, la prueba de administración de Kafka espera un broker en
   `localhost:9092`. Si no están disponibles, se omiten con `assumeTrue`.
 - La prueba de integración MySQL usa Testcontainers (`mysql:8.0`) y requiere
-  Docker; sin Docker se omite con `disabledWithoutDocker`.
+  Docker, sin Docker se omite con `disabledWithoutDocker`.
 - CI no levanta Rabbit ni Kafka. Los 280 tests y la cobertura son resultados
-  locales, CI ejecuta tests unitarios, frontend, E2E no visual y Terraform.
+  locales. CI ejecuta los tests Maven de los 5 módulos con 3 integraciones
+  omitidas, frontend, E2E no visual y Terraform.
 - Los resultados de carga y de matriz de errores son locales y no se reproducen
   desde un clon limpio sin las herramientas internas de carga.
 
